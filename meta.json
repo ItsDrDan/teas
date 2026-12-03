@@ -1,0 +1,16 @@
+{
+  "title": "TEAS Study Hub",
+  "author": "Dr. Dan (ItsDrDan)",
+  "course": "TEAS",
+  "description": "TEAS practice hub with its own question bank.",
+  "status": "working",
+  "display": false,
+  "kind": "not a study game: keep off the Study Hub and the FCC-Chem/tools catalog",
+  "provides": [
+    {
+      "what": "TEAS question bank with item stats",
+      "where": "data/bank.js",
+      "use": "tools/item-analysis.js"
+    }
+  ]
+}
