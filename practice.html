@@ -454,8 +454,10 @@ function tagFor(q){return `<span class="tag ${q.sec}">${SEC[q.sec].n} · ${SEC[q
    (same function as qver() in index.html and tools/lib.js). */
 function qver(q){ let h=2166136261>>>0; const s=String(q.q)+"|"+(q.o||[]).join("|"); for(const ch of s){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619)>>>0; } return h.toString(36); }
 /* The last 300 answers, for "My recent answers": [question id, 1 right / 0 missed, choice picked or -1]. Saved only in this browser. */
-/* Every question this browser has answered, so Quick Drill deals the ones you haven't seen first (student request, 2026-11-25). */
+/* Every question this browser has answered, so Quick Drill, Timed Set, passage sets and the practice tests deal the ones you haven't seen first (student request, 2026-11-25). */
 function markSeen(id){ (S.seen||(S.seen={}))[id]=1; }
+function newFirst(L){ return shuffle(L.filter(q=>!S.seen[q.id])).concat(shuffle(L.filter(q=>S.seen[q.id]))); }
+const setSeen=p=>p.qs.filter(q=>S.seen[q.id]).length;
 if(!S.seen||!Object.keys(S.seen).length){ S.seen={}; (S.log||[]).forEach(r=>{ S.seen[r[0]]=1; }); }
 function logAns(q,ok,pick){ markSeen(q.id); const L=S.log||(S.log=[]); L.push([q.id,ok?1:0,pick===""||pick==null?-1:pick]); if(L.length>300) L.splice(0,L.length-300); }
 const dayN=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
@@ -831,9 +833,9 @@ const pfullBtn=()=>`<button type="button" class="linkbtn pfull" data-pfull aria-
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-pfull]"); if(!b) return; passFull=!passFull; const box=b.parentElement.querySelector(".passage"); if(box) box.classList.toggle("full",passFull); b.textContent=passFull?"Shrink the passage":"Show the full passage"; b.setAttribute("aria-expanded",passFull); });
 function startPassage(){
   calcShow(false);
-  const pl=P.filter(p=>sec==="all"||p.sec===sec);
+  const pl=shuffle(P.filter(p=>sec==="all"||p.sec===sec)).sort((a,b)=>setSeen(a)/a.qs.length-setSeen(b)/b.qs.length);
   if(!pl.length){stage.innerHTML='<p>Passage sets live in Reading, and experiment sets live in Science. Pick <b>Reading</b>, <b>Science</b> or <b>All 4 sections</b> above.</p>';return;}
-  stage.innerHTML=`<h2 style="font-size:22px">Pick a set</h2><p class="mini">Reading sets: one passage, several questions. Science sets: one experiment with a table or graph, several Scientific Reasoning questions, just like reading the setup on the TEAS.</p><div class="modes" style="margin-top:6px">${pl.map(p=>`<button class="mode" data-p="${p.id}"><span class="tag ${p.sec}">${SEC[p.sec].n}</span><b style="margin-top:6px">${p.title}</b><span>${p.qs.length} questions</span></button>`).join("")}</div>`;
+  stage.innerHTML=`<h2 style="font-size:22px">Pick a set</h2><p class="mini">Reading sets: one passage, several questions. Science sets: one experiment with a table or graph, several Scientific Reasoning questions, just like reading the setup on the TEAS.</p><div class="modes" style="margin-top:6px">${pl.map(p=>`<button class="mode" data-p="${p.id}"><span class="tag ${p.sec}">${SEC[p.sec].n}</span><b style="margin-top:6px">${p.title}</b><span>${p.qs.length} questions${setSeen(p)===p.qs.length?" · ✓ done before":setSeen(p)?` · ${setSeen(p)} done before`:""}</span></button>`).join("")}</div>`;
   stage.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{curP=P.find(p=>p.id===b.dataset.p);pI=0;pScore=0;showPQ();showTop();});
 }
 function showPQ(){
@@ -967,7 +969,7 @@ function finishBlock(){
   try{ if(window.dgFsClose) dgFsClose(); }catch(e){}
   // every question counts: a blank is wrong, and select-all and ordering get no partial credit (same as the TEAS)
   T.res=T.views.map(v=>answered(v)&&grade(v)); T.score=T.res.filter(Boolean).length;
-  T.views.forEach((v,k)=>{ if(answered(v)) record(v.q,T.res[k],undefined,v); });
+  T.views.forEach((v,k)=>{ if(answered(v)) record(v.q,T.res[k],undefined,v); else markSeen(v.q.id); });
   T.used=T.secs-Math.max(T.left,0);
   if(T.timedOut) toast("Time is up for this section.");
   T.onDone(T); showTop();
@@ -991,11 +993,13 @@ function paceHTML(blocks){
   ${rows.some(r=>r.slow.length)?`<p class="mini">Questions that took much longer than test pace: ${rows.filter(r=>r.slow.length).map(r=>`${r.label}: ${r.slow.map(x=>"#"+(x.k+1)+" ("+Math.round(x.t)+" s)").join(", ")}`).join(" · ")}. On test day, flag a slow question, guess, and come back if time allows.</p>`:""}`;
 }
 /* ---------- Timed Set ---------- */
+function repLine(rep,n){ return rep===n?"You've done every question that fits here before, so this is all review.":`You've done most questions that fit here before, so ${rep} of these ${n} are repeats.`; }
+function repNote(rep,n){ return rep?`<p class="mini">${repLine(rep,n)}</p>`:""; }
 function startTimed(){
   calcShow(false);
   const pl=pool(); if(pl.length<4){stage.innerHTML='<p>Turn on more units or levels above (you need at least 4 questions) to build a timed set.</p>';return;}
-  const items=shuffle(pl.filter(q=>!q.x).length>=4?pl.filter(q=>!q.x):pl).slice(0,10); const secs=Math.round(items.reduce((n,q)=>n+PACE[q.sec],0)); const label=sec==="all"?"Mixed":SEC[sec].n;
-  stage.innerHTML=`<h2 style="font-size:22px">Timed Set: ${label}</h2><p>${items.length} questions · ${fmt(secs)}. That's real TEAS pace (Reading ≈ 73 s, Math ≈ 90 s, Science ≈ 72 s, English = 60 s per question). Every question has the calculator button, just like the real test. Cross out choices with ✕ and flag questions to revisit.</p><div class="actions"><button class="btn main" id="go">Start the clock</button></div>`;
+  const items=newFirst(pl.filter(q=>!q.x).length>=4?pl.filter(q=>!q.x):pl).slice(0,10), rep=items.filter(q=>S.seen[q.id]).length; const secs=Math.round(items.reduce((n,q)=>n+PACE[q.sec],0)); const label=sec==="all"?"Mixed":SEC[sec].n;
+  stage.innerHTML=`<h2 style="font-size:22px">Timed Set: ${label}</h2><p>${items.length} questions · ${fmt(secs)}. That's real TEAS pace (Reading ≈ 73 s, Math ≈ 90 s, Science ≈ 72 s, English = 60 s per question). Every question has the calculator button, just like the real test. Cross out choices with ✕ and flag questions to revisit.</p>${repNote(rep,items.length)}<div class="actions"><button class="btn main" id="go">Start the clock</button></div>`;
   armNew($("#go"),()=>runBlock({items,secs,title:label,start:true,run:"timed",onDone:timedDone}));
 }
 function timedDone(B){
@@ -1057,17 +1061,17 @@ function sampleSection(s,scale){
   let areas=SEC[s].areas.map(([n,units,k])=>[n,units,Math.max(1,Math.round(k*scale))]);
   // Reading and Science: start the full test with grouped sets, counted against their content areas
   if((s==="rd"||s==="sc")&&scale===1){ const nSets=s==="rd"?3:2;
-    for(const p of shuffle(P.filter(x=>x.sec===s)).slice(0,nSets)) p.qs.forEach(q=>{const qq=Object.assign({},q,{_p:p});out.push(qq);used.add(q.id);const a=areas.find(a=>a[1].includes(q.unit));if(a)a[2]=Math.max(0,a[2]-1);}); }
+    for(const p of shuffle(P.filter(x=>x.sec===s)).sort((a,b)=>setSeen(a)/a.qs.length-setSeen(b)/b.qs.length).slice(0,nSets)) p.qs.forEach(q=>{const qq=Object.assign({},q,{_p:p});out.push(qq);used.add(q.id);const a=areas.find(a=>a[1].includes(q.unit));if(a)a[2]=Math.max(0,a[2]-1);}); }
   for(const [n,units,k] of areas){
-    const avail=shuffle(Q.filter(q=>q.sec===s&&!q.x&&units.includes(q.unit)&&!used.has(q.id)));
+    const avail=newFirst(Q.filter(q=>q.sec===s&&!q.x&&units.includes(q.unit)&&!used.has(q.id)));
     // spread across units in the area
     const byU=units.map(u=>avail.filter(q=>q.unit===u)); let got=0, r=0;
     while(got<k&&byU.some(a=>a.length)){const a=byU[r%byU.length];if(a.length){const q=a.shift();out.push(q);used.add(q.id);got++;}r++;}
   }
   const passQ=out.filter(q=>q._p); let rest=shuffle(out.filter(q=>!q._p));
   // always the exact section length: trim extras, or top up from the rest of the section
-  if(passQ.length+rest.length>want) rest=rest.slice(0,Math.max(0,want-passQ.length));
-  if(passQ.length+rest.length<want) rest=rest.concat(shuffle(Q.filter(q=>q.sec===s&&!q.x&&!used.has(q.id))).slice(0,want-passQ.length-rest.length));
+  if(passQ.length+rest.length>want) rest=rest.filter(q=>!S.seen[q.id]).concat(rest.filter(q=>S.seen[q.id])).slice(0,Math.max(0,want-passQ.length));
+  if(passQ.length+rest.length<want) rest=rest.concat(newFirst(Q.filter(q=>q.sec===s&&!q.x&&!used.has(q.id))).slice(0,want-passQ.length-rest.length));
   return passQ.concat(rest);
 }
 function startTest(kind){
@@ -1086,8 +1090,9 @@ function nextTest(){
   const s=ORDER[TEST.k], full=TEST.kind==="full";
   const items=full?sampleSection(s,1):shuffle(sampleSection(s,10/SEC[s].q));
   if(!items.length){TEST.k++; if(TEST.k<ORDER.length) return nextTest(); return TEST.results.length?finishTest():startTest(TEST.kind);}
-  const secs=full?SEC[s].min*60:Math.round(items.length*PACE[s]);
+  const secs=full?SEC[s].min*60:Math.round(items.length*PACE[s]), rep=items.filter(q=>S.seen[q.id]).length;
   runBlock({items,secs,title:`Section ${TEST.k+1}: ${SEC[s].n}`,run:"test",onDone:testDone});
+  if(rep) toast(`${SEC[s].n}: `+repLine(rep,items.length));
 }
 function testDone(B){
   const s=ORDER[TEST.k]; B.label=SEC[s].n; TEST.results.push({sec:s,B}); TEST.k++;
