@@ -424,7 +424,7 @@ const BADGES=[
 
 /* ---------- State ---------- */
 const KEY="scrubin_v1";
-const fresh=()=>({xp:0,ans:0,cor:0,streak:0,best:0,sec:{},units:{},badges:{},tests:[],miss:{}});
+const fresh=()=>({xp:0,ans:0,cor:0,streak:0,best:0,sec:{},units:{},badges:{},tests:[],miss:{},seen:{}});
 let S=fresh();
 try{const raw=localStorage.getItem(KEY); if(raw) S=Object.assign(fresh(),JSON.parse(raw));}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -454,7 +454,10 @@ function tagFor(q){return `<span class="tag ${q.sec}">${SEC[q.sec].n} · ${SEC[q
    (same function as qver() in index.html and tools/lib.js). */
 function qver(q){ let h=2166136261>>>0; const s=String(q.q)+"|"+(q.o||[]).join("|"); for(const ch of s){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619)>>>0; } return h.toString(36); }
 /* The last 300 answers, for "My recent answers": [question id, 1 right / 0 missed, choice picked or -1]. Saved only in this browser. */
-function logAns(q,ok,pick){ const L=S.log||(S.log=[]); L.push([q.id,ok?1:0,pick===""||pick==null?-1:pick]); if(L.length>300) L.splice(0,L.length-300); }
+/* Every question this browser has answered, so Quick Drill deals the ones you haven't seen first (student request, 2026-11-25). */
+function markSeen(id){ (S.seen||(S.seen={}))[id]=1; }
+if(!S.seen||!Object.keys(S.seen).length){ S.seen={}; (S.log||[]).forEach(r=>{ S.seen[r[0]]=1; }); }
+function logAns(q,ok,pick){ markSeen(q.id); const L=S.log||(S.log=[]); L.push([q.id,ok?1:0,pick===""||pick==null?-1:pick]); if(L.length>300) L.splice(0,L.length-300); }
 const dayN=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
 const GAPS=[1,3,7];
 function missDue(){const n=dayN();return Object.entries(S.miss||{}).filter(([id,m])=>m.due<=n).map(([id])=>id);}
@@ -761,7 +764,7 @@ function showFb(){ const f=$("#fb"); if(!f||!f.firstElementChild) return;
   requestAnimationFrame(()=>{ const r=f.getBoundingClientRect(); const act=f.previousElementSibling&&f.previousElementSibling.classList.contains("actions")?f.previousElementSibling:f;
     if(embedded()||r.top>innerHeight*0.55||r.bottom>innerHeight) jumpTo(act); }); }
 /* ---------- Drill ---------- */
-let drillQ=[],drillI=0;
+let drillQ=[],drillI=0,drillNew=0;
 function startMissed(){
   const all=Object.keys(S.miss||{}), due=missDue();
   if(!all.length){calcShow(false);stage.innerHTML=`<h2 style="font-size:22px">My Missed Questions</h2><p>Nothing here yet. When you miss a question anywhere in Scrub In, it lands here and comes back after 1, 3 and 7 days until you get it right three times. The first time back is the same question; after that you get a related question on the same idea, so you can't pass on memory alone.</p><div class="actions"><button class="btn main" onclick="mode='drill';start()">Start a Quick Drill</button></div>`;return;}
@@ -785,15 +788,19 @@ function variantOf(q,deck){
 }
 let drillMissed=null;
 function startDrill(){
-  drillMissed=null;
+  drillMissed=null; drillNew=0;
   const qid=params.get("q"); const pick=qid?qid.split(",").map(id=>Q.find(x=>x.id===id)).filter(Boolean):[];
   if(pick.length){drillQ=pick; drillI=0; showDrill(); setTimeout(()=>{try{stage.scrollIntoView({block:"start"});}catch(e){}},400); return;}
   const pl=pool();
   if(!pl.length){stage.innerHTML='<p>No questions match these filters. Turn on more levels or pick another unit.</p>';calcShow(false);return;}
-  drillQ=shuffle(pl); drillI=0; showDrill();
+  const nu=shuffle(pl.filter(x=>!S.seen[x.id])), done=shuffle(pl.filter(x=>S.seen[x.id]));
+  drillQ=nu.concat(done); drillI=0; drillNew=nu.length;
+  if(done.length) toast(nu.length?`${nu.length} question${nu.length===1?"":"s"} here you haven't seen yet come first.`:"You've seen every question here. Mixing them up for review.");
+  showDrill();
 }
 function showDrill(){
   if(drillI>=drillQ.length){ if(drillMissed){renderMissTxt();stage.innerHTML=`<h2 style="font-size:22px">Missed deck done for now ✔</h2><p>${Object.keys(S.miss).length?`${missDue().length} still due today, ${Object.keys(S.miss).length} in the deck. Each one comes back on its next review day.`:"Your missed deck is empty. Nice work!"}</p><div class="actions"><button class="btn main" onclick="start()">Go again</button></div>`;return;} drillQ=shuffle(pool());drillI=0;toast("You've seen every question here. Reshuffled!");}
+  if(!drillMissed&&drillNew&&drillI===drillNew&&drillI<drillQ.length){ toast("That's every new question here. Now reviewing ones you've done."); drillNew=0; }
   const q=drillQ[drillI], v=newView(q); calcFor(q);
   const pas=q._p?`<details style="margin-bottom:10px" open><summary style="cursor:pointer;font-weight:800;color:var(--teal-d)">Passage: ${q._p.title}</summary><div class="passage ${passFull?"full":""}" tabindex="0">${q._p.text}</div>${pfullBtn()}</details>`:"";
   const cid=q._card||q.id, card=drillMissed&&S.miss[cid];
