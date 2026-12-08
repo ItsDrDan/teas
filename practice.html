@@ -357,6 +357,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/icons.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
+<script src="data/gen.js?v=1"></script>
 <script src="data/bank.js?v=2b76f64c85"></script>
 <script>
 "use strict";
@@ -433,7 +434,7 @@ const params=new URLSearchParams(location.search);
 let sec=(params.get("section")||"all").toLowerCase(); if(!(sec in SEC)&&sec!=="all") sec="all";
 let mode=["drill","missed","passage","timed","mini","full","sheet","diag"].includes(params.get("mode"))?params.get("mode"):"drill";
 let fUnit="any", levelsOn=new Set(Object.keys(LV));
-{const un=+params.get("unit"); if(sec!=="all"&&un>=1&&un<=SEC[sec].u.length) fUnit=String(un);}
+{const un=+params.get("unit"); if(sec!=="all"&&un>=1&&un<=SEC[sec].u.length) fUnit=String(un); if(sec==="ma"&&params.get("unit")==="gen"&&window.TEASGEN) fUnit="gen";}
 
 const $=s=>document.querySelector(s);
 const stage=$("#stage");
@@ -444,11 +445,19 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const plain=s=>String(s).replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
 const ALLQ=Q.concat(P.flatMap(p=>p.qs.map(q=>Object.assign({},q,{_p:p}))));
 
-function pool(){return Q.filter(q=>(sec==="all"||q.sec===sec)&&(fUnit==="any"||q.unit===+fUnit)&&levelsOn.has(q.lv));}
+function pool(){return Q.filter(q=>(sec==="all"||q.sec===sec)&&(fUnit==="any"||fUnit==="gen"||q.unit===+fUnit)&&levelsOn.has(q.lv));}
+/* ---------- New numbers every time (Math pilot, 2026-12-07) ----------
+   data/gen.js makes calculation questions from a seed, so a student who wants more practice never runs out.
+   Generated questions count toward XP and unit stats, but don't go in the missed deck or "My recent answers" (their ids change every time). */
+const GEN=window.TEASGEN||null, GENQ={};
+function genQ(name){ const q=GEN&&GEN.make(name); if(q) GENQ[q.id]=q; return q; }
+function genKeys(unit){ if(!GEN) return []; const all=GEN.list(unit), on=all.filter(k=>levelsOn.has(GEN.T[k].lv)); return on.length?on:all; }
+function genBatch(){ return shuffle(genKeys()).map(genQ).filter(Boolean); }
+const findQ=id=>ALLQ.find(x=>x.id===id)||GENQ[id];
 // Read a short message to screen-reader users without changing anything on screen.
 function srSay(m){ const el=$("#srsay"); if(!el) return; el.textContent=""; setTimeout(()=>{el.textContent=m;},50); }
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),2600);}
-function tagFor(q){return `<span class="tag ${q.sec}">${SEC[q.sec].n} · ${SEC[q.sec].u[q.unit-1]}</span> <span class="tag">${LV[q.lv]}</span>${q.x?` <span class="tag" title="Useful background, but not on the TEAS 7 outline. Left out of the Diagnostic, timed sets and practice tests.">Beyond the TEAS</span>`:""}`;}
+function tagFor(q){return `<span class="tag ${q.sec}">${SEC[q.sec].n} · ${SEC[q.sec].u[q.unit-1]}</span> <span class="tag">${LV[q.lv]}</span>${q.src==="gen"?` <span class="tag" title="The numbers in this question are new every time.">🔢 New numbers</span>`:""}${q.x?` <span class="tag" title="Useful background, but not on the TEAS 7 outline. Left out of the Diagnostic, timed sets and practice tests.">Beyond the TEAS</span>`:""}`;}
 
 /* Short fingerprint of a question's wording, so stats from before an edit aren't mixed with the new version
    (same function as qver() in index.html and tools/lib.js). */
@@ -467,14 +476,15 @@ function record(q,ok,how,v){
   const slip=(!ok&&v)?slipOf(v):"";
   // q._card: this question stands in for a missed card (reviews 2 and 3 use a related question).
   // A miss resets the card; a right answer moves it forward only when it is due, so early practice can't skip the spacing.
-  S.miss=S.miss||{}; const cid=q._card||q.id, m=S.miss[cid];
-  if(!ok) S.miss[cid]={b:0,due:dayN()+(mode==="missed"?1:0)};
+  S.miss=S.miss||{}; const gen=q.src==="gen", cid=q._card||q.id, m=gen?null:S.miss[cid];
+  if(gen){}
+  else if(!ok) S.miss[cid]={b:0,due:dayN()+(mode==="missed"?1:0)};
   else if(m&&m.due<=dayN()){ m.b++; if(m.b>=GAPS.length) delete S.miss[cid]; else m.due=dayN()+GAPS[m.b]; }
   // Anonymous per-question stats (see games/track.js): which question, its wording fingerprint, and for multiple choice
   // the choice picked and the key, in the bank's stored order. Lets Dr. Dan find mis-keyed or confusing questions.
   const pick=q.type==="mc"&&v&&Number.isInteger(v.resp)?v.resp:"";
-  try{ if(window.ddTrack) ddTrack({game:"teas",course:"TEAS",mode:how||MODEN[mode]||mode,topic:SEC[q.sec].n+": "+SEC[q.sec].u[q.unit-1],correct:!!ok,tries:q.type||"",slip,item:q.id,ver:qver(q),pick,key:q.type==="mc"?q.a:""}); }catch(e){}
-  logAns(q,ok,pick);
+  try{ if(window.ddTrack) ddTrack({game:"teas",course:"TEAS",mode:how||MODEN[mode]||mode,topic:SEC[q.sec].n+": "+SEC[q.sec].u[q.unit-1],correct:!!ok,tries:q.type||"",slip,item:gen?q.gen:q.id,ver:gen?"s"+q.seed:qver(q),pick,key:q.type==="mc"?q.a:""}); }catch(e){}
+  if(!gen) logAns(q,ok,pick);
   S.ans++; if(ok){S.cor++;S.streak++;S.xp+=10+Math.min(S.streak,10);S.best=Math.max(S.best,S.streak);}else{S.streak=0;S.xp+=2;}
   const c=S.sec[q.sec]||(S.sec[q.sec]={a:0,c:0}); c.a++; if(ok)c.c++;
   const k=q.sec+":"+q.unit; const u=S.units[k]||(S.units[k]={a:0,c:0}); u.a++; if(ok)u.c++; u.r=((u.r||"")+(ok?1:0)).slice(-12);
@@ -509,7 +519,8 @@ function countFor(s,u){return ALLQ.filter(q=>q.sec===s&&(u==null||q.unit===u)).l
 function renderFilters(){
   const us=sec==="all"?null:SEC[sec].u;
   $("#fUnit").disabled=!us;
-  $("#fUnit").innerHTML=`<option value="any">${us?"All units":"Pick a section to choose a unit"}</option>`+(us?us.map((u,i)=>`<option value="${i+1}" ${String(fUnit)===String(i+1)?"selected":""}>Unit ${i+1}: ${u} (${countFor(sec,i+1)})</option>`).join(""):"");
+  if(fUnit==="gen"&&!(sec==="ma"&&GEN)) fUnit="any";
+  $("#fUnit").innerHTML=`<option value="any">${us?"All units":"Pick a section to choose a unit"}</option>`+(sec==="ma"&&GEN?`<option value="gen" ${fUnit==="gen"?"selected":""}>🔢 New numbers every time (${GEN.list().length} kinds of calculation)</option>`:"")+(us?us.map((u,i)=>`<option value="${i+1}" ${String(fUnit)===String(i+1)?"selected":""}>Unit ${i+1}: ${u} (${countFor(sec,i+1)})</option>`).join(""):"");
   if(!us) fUnit="any";
   $("#lvChips").innerHTML=Object.keys(LV).map(k=>`<button class="chip ${levelsOn.has(k)?"on":""}" data-lv="${k}">${LV[k]}</button>`).join("");
 }
@@ -741,10 +752,10 @@ const REPORT_URL="https://script.google.com/macros/s/AKfycbylSKoW9GE6AkN4HiC1uts
 const REASONS=["The answer key looks wrong","The question or explanation is unclear","More than one answer seems right","Typo, figure or formatting problem","Something else"];
 function reportHTML(q){ return `<details class="report" data-rq="${q.id}"><summary>⚑ Report a problem with this question</summary><div class="rbody"><p class="mini">Question <b>${q.id}</b>. Dr. Dan reads every report. No name or personal information is sent.</p><fieldset><legend class="sr">What looks wrong?</legend>${REASONS.map((r,i)=>`<label><input type="radio" name="rr-${q.id}" value="${r}" ${i===0?"checked":""}> ${r}</label>`).join("")}</fieldset><label class="mini" for="rn-${q.id}">Anything to add? (optional)</label><textarea id="rn-${q.id}" maxlength="600" rows="3"></textarea><div class="actions" style="margin-top:8px"><button type="button" class="btn alt" data-rsend>Send report</button></div><p class="mini rdone" role="status"></p></div></details>`; }
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-rsend]"); if(b) sendReport(b.closest(".report"),b); });
-function sendReport(box,b){ const id=box.dataset.rq, q=ALLQ.find(x=>x.id===id); if(!q) return;
+function sendReport(box,b){ const id=box.dataset.rq, q=findQ(id); if(!q) return;
   const reason=(box.querySelector("input[type=radio]:checked")||{}).value||REASONS[4], note=box.querySelector("textarea").value.trim().slice(0,600);
   const live=/\.github\.io$/.test(location.hostname), done=box.querySelector(".rdone");
-  const payload={type:"report",game:"teas",qid:id,reason,note:`${note?note+" | ":""}${SEC[q.sec].n}: ${SEC[q.sec].u[q.unit-1]}; wording ${qver(q)}`};
+  const payload={type:"report",game:"teas",qid:id,reason,note:`${note?note+" | ":""}${SEC[q.sec].n}: ${SEC[q.sec].u[q.unit-1]}; wording ${qver(q)}${q.src==="gen"?" | new-numbers question: "+plain(q.q)+" | keyed "+q.o[q.a]:""}`};
   b.disabled=true;
   if(!live){ done.textContent="Reports are sent from the live site only."; return; }
   fetch(REPORT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)})
@@ -766,7 +777,7 @@ function showFb(){ const f=$("#fb"); if(!f||!f.firstElementChild) return;
   requestAnimationFrame(()=>{ const r=f.getBoundingClientRect(); const act=f.previousElementSibling&&f.previousElementSibling.classList.contains("actions")?f.previousElementSibling:f;
     if(embedded()||r.top>innerHeight*0.55||r.bottom>innerHeight) jumpTo(act); }); }
 /* ---------- Drill ---------- */
-let drillQ=[],drillI=0,drillNew=0;
+let drillQ=[],drillI=0,drillNew=0,drillGen=false;
 function startMissed(){
   const all=Object.keys(S.miss||{}), due=missDue();
   if(!all.length){calcShow(false);stage.innerHTML=`<h2 style="font-size:22px">My Missed Questions</h2><p>Nothing here yet. When you miss a question anywhere in Scrub In, it lands here and comes back after 1, 3 and 7 days until you get it right three times. The first time back is the same question; after that you get a related question on the same idea, so you can't pass on memory alone.</p><div class="actions"><button class="btn main" onclick="mode='drill';start()">Start a Quick Drill</button></div>`;return;}
@@ -778,7 +789,7 @@ function startMissed(){
   // Review 1 repeats the question you missed. Reviews 2 and 3 use a related question from the same unit when there is one,
   // so a right answer shows you know the idea, not just that you remember this question's answer.
   const pl=ids.map(id=>{ const q=ALLQ.find(x=>x.id===id); if(!q) return null; return S.miss[id].b>=1?variantOf(q,all):q; }).filter(Boolean);
-  drillQ=shuffle(pl); drillI=0; drillMissed={due:due.length,all:all.length,early:!due.length}; showDrill();
+  drillGen=false; drillQ=shuffle(pl); drillI=0; drillMissed={due:due.length,all:all.length,early:!due.length}; showDrill();
 }
 function variantOf(q,deck){
   const skip=new Set(deck);
@@ -790,7 +801,8 @@ function variantOf(q,deck){
 }
 let drillMissed=null;
 function startDrill(){
-  drillMissed=null; drillNew=0;
+  drillMissed=null; drillNew=0; drillGen=false;
+  if(fUnit==="gen"&&GEN){ drillGen=true; drillQ=genBatch(); drillI=0; showDrill(); return; }
   const qid=params.get("q"); const pick=qid?qid.split(",").map(id=>Q.find(x=>x.id===id)).filter(Boolean):[];
   if(pick.length){drillQ=pick; drillI=0; showDrill(); setTimeout(()=>{try{stage.scrollIntoView({block:"start"});}catch(e){}},400); return;}
   const pl=pool();
@@ -801,13 +813,13 @@ function startDrill(){
   showDrill();
 }
 function showDrill(){
-  if(drillI>=drillQ.length){ if(drillMissed){renderMissTxt();stage.innerHTML=`<h2 style="font-size:22px">Missed deck done for now ✔</h2><p>${Object.keys(S.miss).length?`${missDue().length} still due today, ${Object.keys(S.miss).length} in the deck. Each one comes back on its next review day.`:"Your missed deck is empty. Nice work!"}</p><div class="actions"><button class="btn main" onclick="start()">Go again</button></div>`;return;} drillQ=shuffle(pool());drillI=0;toast("You've seen every question here. Reshuffled!");}
+  if(drillI>=drillQ.length){ if(drillMissed){renderMissTxt();stage.innerHTML=`<h2 style="font-size:22px">Missed deck done for now ✔</h2><p>${Object.keys(S.miss).length?`${missDue().length} still due today, ${Object.keys(S.miss).length} in the deck. Each one comes back on its next review day.`:"Your missed deck is empty. Nice work!"}</p><div class="actions"><button class="btn main" onclick="start()">Go again</button></div>`;return;} if(drillGen){drillQ=drillQ.concat(genBatch());} else {drillQ=shuffle(pool());drillI=0;toast("You've seen every question here. Reshuffled!");}}
   if(!drillMissed&&drillNew&&drillI===drillNew&&drillI<drillQ.length){ toast("That's every new question here. Now reviewing ones you've done."); drillNew=0; }
   const q=drillQ[drillI], v=newView(q); calcFor(q);
   const pas=q._p?`<details style="margin-bottom:10px" open><summary style="cursor:pointer;font-weight:800;color:var(--teal-d)">Passage: ${q._p.title}</summary><div class="passage ${passFull?"full":""}" tabindex="0">${q._p.text}</div>${pfullBtn()}</details>`:"";
   const cid=q._card||q.id, card=drillMissed&&S.miss[cid];
   const mb=card?` <span class="tag" style="background:#fff4cc;color:#7a5a00">${drillMissed.early?"Early practice":`Review ${card.b+1} of 3${q._card?" · a related question":""}`}</span>`:"";
-  stage.innerHTML=`<div class="qhead"><span>${tagFor(q)}${mb}</span><span class="qmeta">${drillMissed?"Missed deck · ":""}Question ${drillI+1} of ${drillQ.length} ${SAYBTN} ${CALCBTN}</span></div>
+  stage.innerHTML=`<div class="qhead"><span>${tagFor(q)}${mb}</span><span class="qmeta">${drillMissed?"Missed deck · ":""}${drillGen?`Question ${drillI+1}`:`Question ${drillI+1} of ${drillQ.length}`} ${SAYBTN} ${CALCBTN}</span></div>
   ${pas}${itemHTML(v)}<div class="actions"><button class="btn main" id="chk" disabled>Check answer</button><button class="btn ghost" id="skip">Skip</button></div><div id="fb" aria-live="polite"></div>`;
   let done=false;
   wireSay(stage,v); wireItem(stage,v,()=>{if(!done)$("#chk").disabled=!answered(v);});
@@ -820,7 +832,13 @@ function showDrill(){
       :!wasDue?"Right! Early practice doesn't change the schedule, so it still comes back on its review day."
       :after?`Nice. It comes back in ${when(GAPS[after.b])}${after.b>=1?", as a related question":""}.`:"Mastered! You got it right three times, spaced out, so it's out of your missed deck.";
     $("#fb").innerHTML=feedbackHTML(v,ok)+(note?`<p class="mini">${note}</p>`:""); $("#chk").textContent="Next question →"; $("#chk").disabled=false;
-    const sk=$("#skip"); const sim=ok?[]:shuffle(Q.filter(x=>x.sec===q.sec&&x.unit===q.unit&&!x.x&&x.id!==q.id&&!drillQ.slice(drillI+1,drillI+2).includes(x)));
+    const sk=$("#skip"), gk=q.src==="gen"?q.gen.slice(7):ok&&!drillMissed&&q.sec==="ma"?shuffle(genKeys(q.unit))[0]:null;
+    // 🔢 after a new-numbers question, or a math question answered right (a miss already offers "Try another one like this"): the same kind of calculation with new numbers, inserted as the next question
+    if(gk){ const nb=document.createElement("button"); nb.className="btn ghost"; nb.id="genmore"; nb.type="button";
+      nb.textContent=q.src==="gen"?"🔢 Same type, new numbers":"🔢 New numbers: "+GEN.T[gk].title.toLowerCase();
+      nb.onclick=()=>{ const g=genQ(gk); if(!g) return; drillQ.splice(drillI+1,0,g); drillI++; showDrill(); showTop(); };
+      $("#chk").after(nb); }
+    const sim=ok||q.src==="gen"?[]:shuffle(Q.filter(x=>x.sec===q.sec&&x.unit===q.unit&&!x.x&&x.id!==q.id&&!drillQ.slice(drillI+1,drillI+2).includes(x)));
     if(sim.length){ sk.textContent="Try another one like this"; sk.onclick=()=>{ const pick=sim.find(x=>x.lv===q.lv)||sim[0]; drillQ=drillQ.filter((x,k)=>k<=drillI||x!==pick); drillQ.splice(drillI+1,0,pick); drillI++; showDrill(); showTop(); }; } else sk.classList.add("hidden");
     showFb();
   };

@@ -11,6 +11,11 @@
       "what": "TEAS question bank with item stats",
       "where": "data/bank.js",
       "use": "tools/item-analysis.js"
+    },
+    {
+      "what": "TEAS Math question generator: 11 calculation kinds (dosage, IV drip, conversions, percents, proportions, equations, circle area, mean) with new numbers per seed, per-choice mistake reasons",
+      "where": "data/gen.js",
+      "use": "TEASGEN.make(kind, seed) -> bank-format mc question; checked by tools/test-gen.js"
     }
   ]
 }

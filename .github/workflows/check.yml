@@ -20,3 +20,5 @@ jobs:
         run: node tools/test-hub.js
       - name: Run the offline (service worker) tests
         run: node tools/test-sw.js
+      - name: Run the new-numbers (generated Math) tests
+        run: node tools/test-gen.js
