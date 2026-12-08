@@ -771,9 +771,11 @@ function feedbackHTML(v,ok){
 const embedded=()=>document.documentElement.classList.contains("dd-autosize");
 // Inside Canvas the frame grows/shrinks right after content changes, which cancels a smooth scroll, so jump there (twice, after the resize settles).
 function jumpTo(el){ if(embedded()){ const go=()=>{try{el.scrollIntoView({block:"start"});}catch(e){}}; setTimeout(go,60); setTimeout(go,320); } else el.scrollIntoView({behavior:"smooth",block:"start"}); }
-function showTop(el){ el=el||stage; requestAnimationFrame(()=>{ const r=el.getBoundingClientRect();
+/* Next / Check keep the question on screen, also inside Canvas, where this page is one tall frame that never scrolls
+   (games/brand/embed.js ddView; call it straight from the tap). Without ddView the old code below runs. */
+function showTop(el){ el=el||stage; if(window.ddView){ ddView.toQuestion(el); return; } requestAnimationFrame(()=>{ const r=el.getBoundingClientRect();
   if(embedded()||r.top<0||r.top>innerHeight*0.25) jumpTo(el); }); }
-function showFb(){ const f=$("#fb"); if(!f||!f.firstElementChild) return;
+function showFb(){ const f=$("#fb"); if(!f||!f.firstElementChild) return; if(window.ddView){ ddView.reveal(f,{keep:stage.querySelector(".stem")||stage}); return; }
   requestAnimationFrame(()=>{ const r=f.getBoundingClientRect(); const act=f.previousElementSibling&&f.previousElementSibling.classList.contains("actions")?f.previousElementSibling:f;
     if(embedded()||r.top>innerHeight*0.55||r.bottom>innerHeight) jumpTo(act); }); }
 /* ---------- Drill ---------- */
