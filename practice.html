@@ -360,7 +360,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 <script src="data/gen.js?v=2"></script>
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
-<script src="data/bank.js?v=9b8a87e3ea"></script>
+<script src="data/bank.js?v=60fb9fb881"></script>
 <script>
 "use strict";
 // The questions come from data/bank.js. If it didn't load (offline before the first visit, or a dropped connection), say so.
@@ -535,7 +535,7 @@ document.querySelectorAll("#modes .mode").forEach(b=>b.onclick=()=>{mode=b.datas
 function syncModes(){document.querySelectorAll("#modes .mode").forEach(x=>x.classList.toggle("on",x.dataset.mode===mode));$("#topicBox").classList.toggle("hidden",["sheet","mini","full","passage","missed","diag"].includes(mode));}
 $("#logMiss").onchange=renderLog;
 let resetArmed=false;
-$("#resetBtn").onclick=()=>{ if(!resetArmed){resetArmed=true;$("#resetBtn").textContent="Tap again to confirm reset";setTimeout(()=>{resetArmed=false;$("#resetBtn").textContent="Reset my progress";},4000);return;} resetArmed=false;$("#resetBtn").textContent="Reset my progress";S=fresh();save();renderProgress();toast("Progress reset.");};
+$("#resetBtn").onclick=()=>{ if(!resetArmed){resetArmed=true;$("#resetBtn").textContent="Tap again to confirm reset";setTimeout(()=>{resetArmed=false;$("#resetBtn").textContent="Reset my progress";},4000);return;} resetArmed=false;$("#resetBtn").textContent="Reset my progress";S=fresh();save();if(!(T&&!T.done))clearRun();if(typeof renderResume==="function")renderResume();renderProgress();toast("Progress reset, including any saved test you hadn't finished.");};
 
 /* ---------- Calculator: a copy of the basic on-screen TEAS calculator ----------
    ATI lists these keys: numbers, + − × ÷, percent, square root, decimal, backspace, m+, m−, mrc, mc, equals, Close.
@@ -556,7 +556,7 @@ function calcPress(k){
   else if(k==="√"){C.cur=num()<0?"Error":cfmt(Math.sqrt(num()));C.fresh=true;}
   else if(k==="%"){C.cur=cfmt(C.acc!==null&&(C.op==="+"||C.op==="−")?C.acc*num()/100:num()/100);C.fresh=true;}
   else if("+−×÷".includes(k)){ if(C.acc!==null&&!C.fresh) C.acc=ap(C.acc,num(),C.op); else if(C.acc===null) C.acc=num(); C.op=k; C.fresh=true; C.cur=cfmt(C.acc);}
-  else if(k==="="){ if(C.op!==null){C.cur=cfmt(ap(C.acc,num(),C.op));C.acc=null;C.op=null;C.fresh=true;} }
+  else if(k==="="){ if(C.op!==null){C.cur=cfmt(ap(C.acc,num(),C.op));C.acc=null;C.op=null;} C.fresh=true; }   // a digit after = always starts a new number
   else if(k==="m+"){C.mem+=num();C.fresh=true;}
   else if(k==="m−"){C.mem-=num();C.fresh=true;}
   else if(k==="mc"){C.mem=0;}
@@ -958,6 +958,7 @@ function runBlock(cfg){
    A gap of more than two minutes means the device was asleep or the page was frozen; that gap is not charged. */
 function clockTick(){
   if(!T||T.done) return; const now=Date.now(), gap=(now-T.last)/1000; T.last=now;
+  if(window.ddTour&&ddTour.active()){ if(T.cur!=null)T.t0=now; return; }   // the clock waits while the tour is open
   if(gap>120||gap<0){ if(T.cur!=null)T.t0=now; toast("The clock was paused while this page was asleep."); }
   else { const was=T.left; T.left-=gap; if(was>300&&T.left<=300) srSay("5 minutes left in this section."); else if(was>60&&T.left<=60) srSay("1 minute left in this section."); }
   const el=$("#tclock"); if(el){el.textContent=fmt(T.left);el.classList.toggle("low",T.left<=60);}

@@ -417,12 +417,12 @@ const CHEMQ={14:"atomic structure",15:"chemical reactions",16:"acids and bases"}
 /* Each program: need = minimum official TEAS score, d = attempt rules and notes, l = the program's own page (the source),
    checked = the day that page was last read. tools/validate.js fails if a row lacks a source or date and warns after 180 days. */
 const PROGRAMS=[
- {n:"Fresno City College",p:"Registered Nursing (ADN)",need:"62%",checked:"2026-11-13",d:"Overall score of 62% or higher, with at most two attempts. You must wait 90 days and complete ATI remediation between attempts; retest sooner and only your first score counts. FCC gives the TEAS 7 at the West Fresno Center ($75, debit or credit card only) and accepts TEAS versions 6 and 7; remote-proctored ATI scores are accepted for now.",l:"https://www.fresnocitycollege.edu/academics/divisions/apa-division/registered-nursing/RN%20TEAS%20.html"},
+ {n:"Fresno City College",p:"Registered Nursing (ADN)",need:"62%",checked:"2026-12-08",d:"Overall score of 62% or higher, with at most two attempts. You must wait 90 days and complete ATI remediation between attempts; retest sooner and only your first score counts. FCC gives the TEAS 7 at the West Fresno Center ($75, debit or credit card only) and accepts TEAS versions 6 and 7; remote-proctored ATI scores are accepted for now.",l:"https://www.fresnocitycollege.edu/academics/divisions/apa-division/registered-nursing/RN%20TEAS%20.html"},
  {n:"College of the Sequoias (Visalia)",p:"Registered Nursing (ADN)",need:"62%",checked:"2026-11-13",d:"Minimum 62% on the TEAS 7. Only the higher score of your first two attempts is accepted, and a 45-day wait between attempts is required. The TEAS also earns ranking points: 3 points at 62–65%, rising to 30 points at 92% and above, so higher is better. If you test somewhere else, COS asks for your ATI Individual Performance Profile and an ATI transfer receipt.",l:"https://www.cos.edu/en-us/academics/nursing-allied-health/teas-information"},
  {n:"Merced College",p:"Registered Nursing (A.S.)",need:"62%",checked:"2026-11-13",minIn:"the Point Criteria Summary PDF linked from the program page",d:"Minimum 62% on your FIRST attempt of the TEAS 7 (from the program's Point Criteria Summary, linked on its page). Upload the ATI Individual Performance Profile for every attempt. The TEAS earns 25 points at 62% up to 40 points at 95% and above. Half the seats go by points and half by lottery, and there is one application window a year, in early March.",l:"https://www.mccd.edu/schools-programs/areas-of-study/health-sciences/registered-nursing/how-to-apply/"},
  {n:"Bakersfield College",p:"Registered Nursing Program",need:"62%",checked:"2026-11-13",d:"The TEAS is not a prerequisite: you take the TEAS 7 after you are conditionally offered a seat, and need 62% on the first attempt. Below that, you complete remediation (at least 6 documented weeks, within 12 months) and get one retake; under 62% again ends eligibility. Earlier TEAS versions are not accepted. Seats: 70% by multi-criteria rank, 30% by lottery. Applications open in January and July.",l:"https://www.bakersfieldcollege.edu/academics/pathways/hs/rn/traditional/brochure.html"},
  {n:"Lemoore College (formerly West Hills Lemoore)",p:"Registered Nursing (A.S.)",need:"62%",checked:"2026-11-13",d:"62% or higher, reached within 2 attempts (a 3rd attempt is considered only with a letter of explanation). Send your score through ATI to \"West Hills CC\" so it arrives before the application period closes. Admits once a year, for fall.",l:"https://lemoorecollege.edu/academics/nursing-as/program-information.php"},
- {n:"San Joaquin Delta College (Stockton)",p:"Associate Degree Nursing (ADN)",need:"62%",checked:"2026-11-11",d:"Composite TEAS score of 62 or better; the college catalog accepts the best of your first three attempts. Only an in-person proctored exam is accepted, and Delta does not give the TEAS itself, so ATI must send your official results. Seats: 90% multi-criteria rank, 10% random. The catalog page could not be reopened on Nov 13, 2026, so the score and attempt rule here are from the Nov 11 check; the in-person rule and seat split were confirmed Nov 13.",l:"https://www.deltacollege.edu/academics/degrees-certificates/nursing/adn-admission/adn-admission-info"},
+ {n:"San Joaquin Delta College (Stockton)",p:"Associate Degree Nursing (ADN)",need:"62%",checked:"2026-12-08",d:"Composite TEAS score of 62 or better; the college catalog accepts the best of your first three attempts. Only an in-person proctored exam is accepted, and Delta does not give the TEAS itself, so ATI must send your official results. Seats: 90% multi-criteria rank, 10% random. The catalog page could not be reopened on Nov 13, 2026, so the score and attempt rule here are from the Nov 11 check; the in-person rule and seat split were confirmed Nov 13.",l:"https://www.deltacollege.edu/academics/degrees-certificates/nursing/adn-admission/adn-admission-info"},
  {n:"Modesto Junior College",p:"Associate Degree Nursing (ADN)",need:"64%",checked:"2026-11-13",d:"64% or higher on the latest version of the TEAS. You get two attempts, and points come from the higher of your first two scores. Seats are filled by multi-criteria points (80%) and a random draw among applicants with 60 or more points (20%). Applications are taken in February.",l:"https://www.mjc.edu/hp/nursing.html"},
  {n:"Stanislaus State (Turlock)",p:"Pre-licensure BSN",need:"73%",checked:"2026-11-13",d:"The program's admissions policy says the minimum TEAS score is 73. An older FAQ on the same page still says 70%, so confirm with the School of Nursing before you apply. You may take the TEAS three times in total. The TEAS earns 5–20 points, alongside a 3.0 overall and 3.2 science GPA minimum. Applications go through NursingCAS in August (spring start) and January (fall start).",l:"https://www.csustan.edu/nursing/pre-licensure-bsn-track"},
  {n:"Fresno State",p:"School of Nursing (BSN)",need:"75%",checked:"2026-11-13",d:"Minimum 75% on the TEAS within two attempts (a third is allowed only five years after the first), taken in person or remotely. You also need a 3.0 prerequisite and 3.0 overall GPA. Applicants are ranked by prerequisite GPA first, then overall GPA, then TEAS; the historically competitive prerequisite GPA is about 3.75. Applications: February (fall start) and July (spring start).",l:"https://chhs.fresnostate.edu/acdc/nursing-admissions.html"}
@@ -494,7 +494,7 @@ function home(){
     <p class="lead">${fmt(HUB.total)} original practice questions for all four TEAS 7 sections, real-timing practice tests, and a plan built around your test date.</p>
     <form class="bigsearch" onsubmit="event.preventDefault();doSearch(this.q.value)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input name="q" type="search" placeholder="Try “dosage”, “heart”, or “semicolon”" aria-label="Search a topic">
+      <input name="q" type="search" placeholder="Try “dosage” or “heart”" aria-label="Search a topic">
       <button class="btn" type="submit">Search</button>
     </form>
     <div class="chips"><span class="mini" style="font-weight:700">Try:</span>${["dosage","kidney","Punnett","pH","semicolon","main idea"].map(t=>`<a class="chip" href="#/search?q=${encodeURIComponent(t)}">${t}</a>`).join("")}</div>
@@ -700,6 +700,7 @@ function logAnswer(q,ok,how,pick){
   const c=S.sec[q.sec]||(S.sec[q.sec]={a:0,c:0}); c.a++; if(ok)c.c++;
   const k=q.sec+":"+q.unit; const u=S.units[k]||(S.units[k]={a:0,c:0}); u.a++; if(ok)u.c++; u.r=((u.r||"")+(ok?1:0)).slice(-12);
   const L=S.log||(S.log=[]); L.push([q.id,ok?1:0,Number.isInteger(pick)?pick:-1]); if(L.length>300) L.splice(0,L.length-300);
+  if(!ok&&q.id&&q.src!=="gen"){ S.miss=S.miss||{}; if(!S.miss[q.id]) S.miss[q.id]={b:0,due:Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)}; }   // into Scrub In's missed deck, same as a miss there
   LS.set(GKEY,S);
   try{ if(window.ddTrack) ddTrack({game:"teas",course:"TEAS",mode:how||"Daily 5",topic:SEC[q.sec].n+": "+SEC[q.sec].u[q.unit-1],correct:!!ok,item:q.id,ver:qver(q),pick:Number.isInteger(pick)?pick:"",key:q.a}); }catch(e){}
 }
@@ -1072,7 +1073,9 @@ async function cards(sid,u){
     ${groups.map(g=>`<div class="subj s-${g.s.id}"><div class="sh"><h2>${g.s.n}</h2><a href="#/cards/${g.s.id}/all">All ${g.s.n} cards (${g.units.reduce((n,x)=>n+x.c.length,0)}) →</a></div><div class="chips">${g.units.map(x=>{const k=x.c.filter(c=>known[cid(c)]).length;return `<a class="chip" href="#/cards/${g.s.id}/${x.u}">${esc(x.n)} <span class="mini">${k}/${x.c.length}</span></a>`;}).join("")}</div></div>`).join("")}</div>`;
     paintArt(app); return;
   }
-  let deck=L.cards.filter(x=>x.sec===sid&&(u==="all"||x.unit===+u));
+  if(!u) u="all";
+  let deck=SEC[sid]?L.cards.filter(x=>x.sec===sid&&(u==="all"||x.unit===+u)):[];
+  if(!deck.length){ location.replace("#/cards"); return; }   // a mistyped deck link goes to the deck list
   deck=shuffle(deck).sort((a,b)=>(known[cid(a)]?1:0)-(known[cid(b)]?1:0));
   let i=0, flipped=false;
   const title=u==="all"?`All ${SEC[sid].n}`:SEC[sid].u[+u-1];
@@ -1080,9 +1083,9 @@ async function cards(sid,u){
     if(i>=deck.length){const k=deck.filter(c=>known[cid(c)]).length;app.innerHTML=`<div class="wrap quiz"><div class="card done"><div class="mascotbig" data-art="mascot_victory|🎉"></div><div class="score">${k} / ${deck.length}</div><p>cards you know in ${esc(title)}.</p><div class="actions" style="justify-content:center"><a class="btn" href="#/cards/${sid}/${u}?r=${Date.now()}">Go again</a>${u!=="all"?`<a class="btn ghost" href="${practice({section:sid,unit:u})}">Practice questions</a>`:""}<a class="btn ghost" href="#/cards">All decks</a></div></div></div>`;paintArt(app);return;}
     const c=deck[i];
     app.innerHTML=`<div class="wrap quiz s-${sid}"><div class="qhead"><span><span class="tag">${SEC[sid].n}</span> <span class="mini" style="font-weight:700">${esc(title)}</span></span><span class="mini">${i+1} / ${deck.length}</span></div>
-      <button class="flash ${flipped?"back":""}" id="fc" aria-live="polite"><span class="side">${flipped?"Answer":"Tap to flip"}</span>${c.img?`<img class="fcimg" src="${c.img}" alt="">`:""}<span class="txt${c.img?" fcq":""}">${flipped?c.b:c.f}</span></button>
+      <button class="flash ${flipped?"back":""}" id="fc" aria-live="polite"><span class="side">${flipped?"Answer":"Tap to flip"}</span>${c.img?`<img class="fcimg" src="${c.img}" alt="${esc(c.alt||"Labeled diagram for this card. Each label has a letter; the card asks which part a letter points to.")}">`:""}<span class="txt${c.img?" fcq":""}">${flipped?c.b:c.f}</span></button>
       <div class="actions" style="justify-content:center">${flipped?`<button class="btn ghost" id="again">Again</button><button class="btn" id="got">I knew it ✓</button>`:`<button class="btn" id="flip">Flip</button>`}</div>
-      <p class="mini" style="text-align:center"><a href="#/cards">All decks</a></p></div>`;
+      <p class="mini" style="text-align:center">${c.img?`<a href="${c.img}" target="_blank" rel="noopener">🔍 Open the diagram full size</a> · `:""}<a href="#/cards">All decks</a></p></div>`;
     $("#fc").onclick=()=>{flipped=!flipped;show();}; if($("#flip"))$("#flip").onclick=()=>{flipped=true;show();};
     if($("#got"))$("#got").onclick=()=>{known[cid(c)]=1;LS.set(CKEY,known);i++;flipped=false;show();};
     if($("#again"))$("#again").onclick=()=>{delete known[cid(c)];LS.set(CKEY,known);deck.push(c);deck.splice(i,1);flipped=false;show();};
@@ -1136,7 +1139,7 @@ function wireBackup(){
       const okObj=x=>x&&typeof x==="object"&&!Array.isArray(x);
       if(!okObj(j)||j.app!=="teas-study-hub"||!okObj(j.data)||!Object.keys(j.data).length||Object.keys(j.data).some(k=>!BKEYS.includes(k)||!okObj(j.data[k]))) throw new Error("not a backup");
       const g=j.data.scrubin_v1; if(g&&(typeof g.ans!=="number"||!okObj(g.units||{}))) throw new Error("not a backup");
-      if(!confirm("Replace the progress in this browser with the backup from "+String(j.made||"").slice(0,10)+"? This can't be undone.")) return;
+      if(!confirm("Replace the progress in this browser with the backup from "+(()=>{const d=new Date(j.made); return isNaN(d)?"an unknown date":d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});})()+"? This can't be undone.")) return;
       Object.entries(j.data).forEach(([k,v])=>LS.set(k,v)); report(); const m=$("#bkMsg"); if(m) m.textContent="Backup loaded.";
     }catch(e){ msg.textContent="That file isn't a TEAS Study Hub backup, so nothing was changed."; } };
 }
@@ -1190,10 +1193,12 @@ if(window.ddTour) ddTour.init({id:"teashub",button:"#tourSlot",
   auto:()=>!location.hash||location.hash==="#/",steps:[
   [".hero .ctarow","Your next step. New here? Start with the <b>Diagnostic</b>: it shows which units to review first and builds your plan."],
   ["#pathSteps","Three steps to test day: find where to start, study the units that need it, then prove it under time."],
+  ["#menuopen","On a phone, <b>Menu</b> holds Lessons, the Daily 5, Flashcards, your Study Plan and your report."],
   ["#secGrid","The four TEAS sections, in test order. Open one to see its units, lessons and practice buttons."],
   ["#toolsRow","Study tools: 3-minute <b>lessons</b>, <b>flashcards</b>, a printable <b>Must-Know Sheet</b>, a <b>Spanish glossary</b> and a test-day checklist."],
   ["#practiceRow","Practice happens in <b>Scrub In</b>, the practice app: Quick Drill, your missed questions, passages, and timed practice tests."],
-  ["#progCard","<b>Your progress</b>: your scores and weakest units show up here once you answer a few questions. Saved on this device."]]});
+  ["#progCard","<b>Your progress</b>: your scores and weakest units show up here once you answer a few questions. Saved on this device."],
+  [".hero .ctarow .btn","That's the tour. When you're ready, start here. (Replay it any time with 🧭 Tour.)"]]});
 </script>
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>

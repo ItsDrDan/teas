@@ -56,10 +56,12 @@
 
   /* 3. IV drip rate (unit 3) */
   add("iv_drip", 3, "M", "IV drip rate (drops per minute)", r => {
-    const V = pick(r, [100, 150, 200, 250, 300, 400, 500, 600, 750, 800, 1000, 1200, 1500, 2000]), h = pick(r, [1, 2, 3, 4, 5, 6, 8, 10, 12, 24]), DF = pick(r, [10, 15, 20, 60]);
+    let V, h, DF, g = 0;
+    do { V = pick(r, [100, 150, 200, 250, 300, 400, 500, 600, 750, 800, 1000, 1200, 1500, 2000]); h = pick(r, [1, 2, 3, 4, 5, 6, 8, 10, 12, 24]); DF = pick(r, [10, 15, 20, 60]); }
+    while ((V / h > 250 || V / h < 20 || V * DF / (h * 60) > 100) && g++ < 200);   // keep it like a real gravity drip: 20–250 mL/hr, at most 100 gtt/min
     const ans = Math.round(V * DF / (h * 60)), gt = v => num(Math.round(v)) + " gtt/min";
     return {
-      q: `Infuse ${num(V)} mL over ${h} hours. The tubing's drop factor is ${DF} gtt/mL. What is the drip rate in drops per minute? Round to the nearest whole drop.`,
+      q: `Infuse ${num(V)} mL over ${h} hour${h === 1 ? "" : "s"}. The tubing's drop factor is ${DF} gtt/mL. What is the drip rate in drops per minute? Round to the nearest whole drop.`,
       ans: [ans, gt(ans)],
       wrong: [
         [Math.round(V * DF / h), gt(V * DF / h), "That is drops per hour. Change hours to minutes (× 60)."],
@@ -139,10 +141,10 @@
   /* 7. Percent change (unit 4) */
   add("pct_change", 4, "M", "Percent increase or decrease", r => {
     let old, pct, up, nw, g = 0;
-    do { old = pick(r, [40, 50, 60, 80, 120, 150, 160, 200, 240, 250, 400, 500]); pct = pick(r, [10, 15, 20, 25, 30, 40, 50, 60, 75]); up = r() < 0.5; nw = old * (1 + (up ? 1 : -1) * pct / 100); }
-    while (!Number.isInteger(rnd(nw, 6)) && g++ < 200);
+    const thing = pick(r, [["A patient's weight went from", "lb to", "lb"], ["A unit's supply budget changed from $", "to $", ""], ["Daily clinic visits went from", "to", ""]]), wt = thing[2] === "lb";
+    do { old = pick(r, wt ? [120, 150, 160, 180, 200, 220, 240, 250] : [40, 50, 60, 80, 120, 150, 160, 200, 240, 250, 400, 500]); pct = pick(r, wt ? [5, 10, 15, 20] : [10, 15, 20, 25, 30, 40, 50, 60, 75]); up = r() < 0.5; nw = old * (1 + (up ? 1 : -1) * pct / 100); }
+    while (!Number.isInteger(rnd(nw, 6)) && g++ < 200);   // weights stay believable: 120–250 lb, a change of 20% or less
     nw = rnd(nw, 6); const d = Math.abs(nw - old), word = up ? "increase" : "decrease";
-    const thing = pick(r, [["A patient's weight went from", "lb to", "lb"], ["A unit's supply budget changed from $", "to $", ""], ["Daily clinic visits went from", "to", ""]]);
     const show = v => (thing[1] === "to $" ? v.toLocaleString("en-US") : num(v));
     const q = `${thing[0]}${thing[0].endsWith("$") ? "" : " "}${show(old)} ${thing[1]}${thing[1].endsWith("$") ? "" : " "}${show(nw)}${thing[2] ? " " + thing[2] : ""}. What was the percent ${word}? Round to the nearest tenth of a percent if needed.`;
     const pc = v => num(rnd(v, 1), 1) + "%";
