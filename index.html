@@ -17,7 +17,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{
+/* Also set on body: games/brand/itsdrdan.css (linked lower down) sets the same names on :root, and the later :root wins.
+   On body these hub colors win for the whole page (fixed 2026-12-09; before, the hub showed the shared blue). */
+:root,body{
   --bg:#f4f9f9;--surface:#fff;--ink:#1f2a44;--muted:#4f5a74;--faint:#646c82;--line:#e1e8ec;--line2:#d2dce2;
   --accent:#0f8b8d;--accent-d:#0b6e70;--accent-soft:#dff5f4;
   --r-lg:20px;--r-md:14px;--r-sm:10px;--shadow:0 1px 2px #1f2a440d,0 6px 20px #1f2a440a;
