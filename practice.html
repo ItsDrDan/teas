@@ -45,6 +45,7 @@ header.top h1{font-size:30px;line-height:1.1}
 .logo img{width:76px;height:76px;display:block}
 @media(max-width:560px){.logo img{width:58px;height:58px}}
 .howto{margin:12px 0 0;color:var(--muted);font-weight:600}
+.howrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.howrow .howto{margin:0;flex:1;min-width:220px}
 @media(max-width:560px){.logo{width:58px;height:58px}header.top h1{font-size:25px}}
 /* pickers */
 .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -291,7 +292,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
     </div>
     <a class="hublink" href="./">← TEAS Study Hub</a>
   </header>
-  <p class="howto">1) Pick a section. 2) Pick a mode. 3) Answer, then read the steps.</p>
+  <div class="howrow"><p class="howto">1) Pick a section. 2) Pick a mode. 3) Answer, then read the steps.</p><div id="tourSlot"></div></div>
 </div>
 
 <div class="card hidden" id="resume" role="status"></div>
@@ -323,7 +324,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
 
 <div class="card" id="stage"><p class="mini" id="loading">Loading the questions…</p></div>
 
-<div class="card">
+<div class="card" id="progCard">
   <h2 style="font-size:22px">Your progress</h2>
   <div class="xpbar"><i id="xpFill"></i></div>
   <div class="mini" id="xpText"></div>
@@ -358,6 +359,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
 <script src="https://itsdrdan.github.io/games/brand/icons.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 <script src="data/gen.js?v=1"></script>
+<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
 <script src="data/bank.js?v=2b76f64c85"></script>
 <script>
 "use strict";
@@ -1165,6 +1167,14 @@ function start(){ if(T&&!T.done){saveRun();clearInterval(T.iv);T=null;} runLive=
 renderFilters(); renderProgress(); start();
 // arriving from a link that already chose a mode or unit: go straight to it instead of the mode picker
 if(params.get("mode")||params.get("section")) setTimeout(()=>{ if(!embedded()) showTop(landing()); },400);
+/* First-time tour (shared tour.v2.js). Runs on its own once, for a new student who opened Scrub In without a deep link. */
+if(window.ddTour) ddTour.init({id:"scrubin",button:"#tourSlot",isNew:()=>!S.ans,
+  auto:()=>!params.get("mode")&&!params.get("section"),steps:[
+  ["#secSeg","Pick a TEAS section to practice, or keep <b>All 4 sections</b> for a mix."],
+  ["#modes","The modes. New here? Start with the <b>Diagnostic</b>: it shows which units to review first. <b>Quick Drill</b> explains every question; <b>Timed Set</b>, <b>Mini Practice Test</b> and <b>Full Practice Test</b> use real TEAS timing."],
+  ["#topicBox","Want one topic? Open this to pick a unit and level."],
+  ["#stage","Your question. Answer it, tap <b>Check answer</b>, then read the steps. 🔈 <b>Listen</b> reads it aloud, and the <b>Calculator</b> works like the one on test day."],
+  ["#progCard","<b>Your progress</b>: XP, streaks, accuracy by unit, why you miss questions, and achievements. Saved on this device."]]});
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 /* ---------- Full-screen diagrams (same live figure, so taps still count) ---------- */

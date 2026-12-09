@@ -82,6 +82,7 @@ nav.links .n{display:none}
 .btn.big{font-size:20px;padding:8px 22px 8px 10px;gap:10px}
 .btn.big .lg{width:44px;height:44px;display:grid;place-items:center;font-size:30px}
 .btn.big .lg img{width:44px;height:44px}
+#tourSlot{margin-top:14px}
 .ctarow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:22px}
 .ctarow span{color:var(--muted);font-weight:700;font-size:15.5px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}
@@ -378,6 +379,7 @@ footer .sitemap a{display:block;padding:2px 0;font-size:14.5px}
   </div>
 </footer>
 
+<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
 <script>
 "use strict";
 const HUB={"counts":{"rd":[38,55,43,52,51,43,40,75,56,68],"ma":[34,35,45,36,41,37,49,44,35,45],"sc":[42,44,38,37,54,57,39,38,49,37,38,36,33,36,42,52,68,101,29],"en":[33,37,36,34,34,34,46,42]},"passages":61,"total":2088,"secCount":{"rd":521,"ma":401,"sc":870,"en":296}};
@@ -494,12 +496,13 @@ function home(){
     </form>
     <div class="chips"><span class="mini" style="font-weight:700">Try:</span>${["dosage","kidney","Punnett","pH","semicolon","main idea"].map(t=>`<a class="chip" href="#/search?q=${encodeURIComponent(t)}">${t}</a>`).join("")}</div>
     <div class="ctarow">${(()=>{const nx=nextStep(st);return `<a class="btn big" href="${nx.href}"><span class="lg" data-art="logo_game|🩺"></span>${nx.label} →</a><span>${nx.why}</span>`;})()}</div>
+    <div id="tourSlot"></div>
   </div></div>
   <div class="wrap">
     <section class="blk" style="padding-top:28px">
       <div class="kicker">How to use this hub</div>
       <h2 class="big">Three steps to test day</h2>
-      <div class="steps3">${pathSteps(st).map((p,i)=>`
+      <div class="steps3" id="pathSteps">${pathSteps(st).map((p,i)=>`
         <div class="step${p.done?" done":""}${p.next?" next":""}">
           <span class="n">${p.done?"✓":i+1}</span>
           <b>${p.t}</b><p>${p.d}</p>${p.stat?`<span class="stat">${p.stat}</span>`:""}
@@ -516,7 +519,7 @@ function home(){
     <section class="blk">
       <div class="kicker">Real test order</div>
       <h2 class="big">Pick a section</h2>
-      <div class="grid4">${SECS.map(s=>`
+      <div class="grid4" id="secGrid">${SECS.map(s=>`
         <a class="scard s-${s.id}" href="#/sec/${s.id}">
           <div class="srow"><span class="pill">${s.n}</span><span class="si" data-art="sec_${s.id}|${s.ic}"></span></div>
           <h3>${s.n}</h3>
@@ -529,7 +532,7 @@ function home(){
     <section class="blk">
       <div class="kicker">Learn</div>
       <h2 class="big">Study tools</h2>
-      <div class="tools">
+      <div class="tools" id="toolsRow">
         <a class="tool" href="#/learn"><span class="ti" data-art="m_quick_drill|💡"></span><span class="tm">3 min each</span><b>Lessons</b><span>One short lesson per unit: key facts, a worked example and the common trap.</span><span class="ct">See all 47 lessons →</span></a>
         <a class="tool" href="#/cards"><span class="ti" data-art="m_must_know|🗂️"></span><span class="tm">Any time</span><b>Flashcards</b><span>A&amp;P terms, hormones, medical word parts and conversions.</span><span class="ct">Flip a deck →</span></a>
         <a class="tool" href="${practice({mode:"sheet"})}"><span class="ti" data-art="m_study_plan|📋"></span><span class="tm">Print it</span><b>Must-Know Sheet</b><span>Conversions, formulas, word parts and grammar rules on one page.</span><span class="ct">Open the sheet →</span></a>
@@ -540,7 +543,7 @@ function home(){
     <section class="blk">
       <div class="kicker">Practice in Scrub In</div>
       <h2 class="big">Pick how you want to practice</h2>
-      <div class="tools t3">
+      <div class="tools t3" id="practiceRow">
         <a class="tool" href="${practice({mode:"drill"})}"><span class="tm">Untimed · one at a time</span><b>Quick Drill</b><span>Step-by-step explanations after every question. Choose a section, unit and level.</span><span class="ct">Start a drill →</span></a>
         <a class="tool" href="${practice({mode:"missed"})}"><span class="tm">Spaced review</span><b>My missed questions</b><span>Misses come back after 1, 3 and 7 days until they stick.</span><span class="ct">${missCount(st)}</span></a>
         <a class="tool" href="${practice({mode:"timed"})}"><span class="tm">About 10 min</span><b>Timed Set</b><span>10 questions at real TEAS pace, with pacing feedback.</span><span class="ct">Beat the clock →</span></a>
@@ -551,7 +554,7 @@ function home(){
     </section>
     <section class="blk">
       <div class="two">
-        <div class="card">${progressHTML(st)}</div>
+        <div class="card" id="progCard">${progressHTML(st)}</div>
         <div class="card">
           <div class="cardart" data-art="m_study_plan|🗺️"></div><div class="kicker">Test date coming up?</div>
           <h2 style="font-size:24px;margin-bottom:6px">Build a week-by-week study plan</h2>
@@ -1170,6 +1173,17 @@ function route(){
 }
 window.addEventListener("hashchange",route);
 paintArt(); route();
+/* First-time tour (shared tour.v2.js): once, for a new student landing on the home page. Home re-renders, so the button is re-added after each route. */
+window.addEventListener("hashchange",()=>{ if(window.ddTour) ddTour.addButton(); });
+if(window.ddTour) ddTour.init({id:"teashub",button:"#tourSlot",
+  isNew:()=>!stats().ans&&!LS.get(PKEY,null)&&!dailyState().days[today()],
+  auto:()=>!location.hash||location.hash==="#/",steps:[
+  [".hero .ctarow","Your next step. New here? Start with the <b>Diagnostic</b>: it shows which units to review first and builds your plan."],
+  ["#pathSteps","Three steps to test day: find where to start, study the units that need it, then prove it under time."],
+  ["#secGrid","The four TEAS sections, in test order. Open one to see its units, lessons and practice buttons."],
+  ["#toolsRow","Study tools: 3-minute <b>lessons</b>, <b>flashcards</b>, a printable <b>Must-Know Sheet</b>, a <b>Spanish glossary</b> and a test-day checklist."],
+  ["#practiceRow","Practice happens in <b>Scrub In</b>, the practice app: Quick Drill, your missed questions, passages, and timed practice tests."],
+  ["#progCard","<b>Your progress</b>: your scores and weakest units show up here once you answer a few questions. Saved on this device."]]});
 </script>
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
