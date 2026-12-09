@@ -789,16 +789,18 @@ function score(){
   app.innerHTML=`<div class="wrap" style="padding-top:28px">
     <div class="kicker">Score estimator</div>
     <h1 style="font-size:clamp(30px,4vw,44px);margin-bottom:8px">How close am I to my target?</h1>
-    <p style="color:var(--muted);max-width:820px;margin:10px 0 18px">Enter how many questions you got right in each section of a practice test. You'll see your percent correct and how it compares with the scores local programs ask for.</p>
+    <p style="color:var(--muted);max-width:820px;margin:10px 0 18px">Enter how many questions you got right in each section of a Full Practice Test (the numbers on its score report). You'll see your percent correct and how it compares with the scores local programs ask for.</p>
     <div class="note" style="max-width:820px;margin:0 0 16px"><b>Three different numbers.</b> <b>Practice accuracy</b> is the percent you got right here. Your <b>official ATI score</b> is adjusted by ATI for the difficulty of your test form and leaves out 20 unscored questions; ATI publishes no way to convert a practice percent into it. A <b>program minimum</b> is the official score one school requires. This page compares the first with the third as a rough guide, nothing more.</div>
     <div class="card">
-      <div class="est">${SECS.map(s=>`<div><label for="e_${s.id}">${s.n}</label><input id="e_${s.id}" type="number" min="0" max="${s.scored}" inputmode="numeric" placeholder="0"><span class="of">out of ${s.scored} scored</span></div>`).join("")}</div>
+      <div class="est">${SECS.map(s=>`<div><label for="e_${s.id}">${s.n}</label><input id="e_${s.id}" type="number" min="0" max="${s.q}" inputmode="numeric" placeholder="0"><span class="of">out of ${s.q}</span></div>`).join("")}</div>
       <div class="result" id="eres" aria-live="polite">Enter your scores above.</div>
       <p class="mini">ATI describes official total scores with five levels: ${LEVELS} (from ATI's TEAS 7 score report).</p>
     </div>
   </div>`;
-  const upd=()=>{let c=0,t=0,any=false;SECS.forEach(s=>{const el=$("#e_"+s.id);let v=parseInt(el.value,10);if(!isNaN(v)){any=true;v=Math.max(0,Math.min(s.scored,v));c+=v;}t+=s.scored;});
+  // boxes are out of every question in the section (45/38/50/37 = 170), the same counts Scrub In's Full Practice Test reports
+  const upd=()=>{let c=0,t=0,any=false;const over=[];SECS.forEach(s=>{const el=$("#e_"+s.id);let v=parseInt(el.value,10);el.removeAttribute("aria-invalid");if(!isNaN(v)){any=true;if(v>s.q||v<0){over.push(`${s.n} has ${s.q} questions`);el.setAttribute("aria-invalid","true");}v=Math.max(0,Math.min(s.q,v));c+=v;}t+=s.q;});
     if(!any){$("#eres").textContent="Enter your scores above.";return;}
+    if(over.length){$("#eres").textContent="Check your numbers: "+over.join(", ")+".";return;}
     const p=Math.round(c/t*1000)/10; const met=PROGRAMS.filter(x=>p>=parseFloat(x.need)), not=PROGRAMS.filter(x=>p<parseFloat(x.need));
     const nextUp=not.slice().sort((a,b)=>parseFloat(a.need)-parseFloat(b.need))[0];
     $("#eres").innerHTML=`${p}% correct<div class="mini" style="font-family:var(--font);font-size:15px;margin-top:6px">${c} of ${t} questions. If your official score matched this, ATI would call it <b>${level(p)}</b>. ${met.length?`It is at or above the listed minimum for ${met.length} of ${PROGRAMS.length} programs on the <a href="#/programs">requirements page</a>.`:"It is below every minimum on the <a href=\"#/programs\">requirements page</a>."}${nextUp?` ${Math.max(1,Math.ceil(t*parseFloat(nextUp.need)/100)-c)} more correct would reach the next minimum (${nextUp.need}).`:""} Official scores can land higher or lower than practice, so aim for a cushion above your program's number.</div>`;};

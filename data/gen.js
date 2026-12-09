@@ -77,14 +77,17 @@
     const [a, b, f] = pick(r, MET), big = f > 1;
     const x = big ? pick(r, [0.04, 0.25, 0.5, 0.75, 1.2, 1.5, 2.5, 3.6, 4.8, 6.4, 0.08, 0.125]) : pick(r, [40, 250, 500, 750, 1200, 1500, 2500, 3600, 80, 125, 4800, 64]);
     const ans = x * f, s = v => num(v, 6) + " " + b, fac = f > 1 ? f : Math.round(1 / f), step = Math.log10(fac);
-    const by = big ? "×" : "÷";
+    const by = big ? "×" : "÷", rule = `(1 ${big ? a : b} = ${num(fac)} ${big ? b : a})`;
+    const tooMany = `The decimal moved ${step + 1} places. It should move ${step} ${rule}.`,
+          tooFew = step === 1 ? `The decimal didn't move. It should move 1 place ${rule}.` : `The decimal moved ${step - 1} place${step - 1 === 1 ? "" : "s"}, too few. It should move ${step} ${rule}.`;
     return {
       q: `Convert ${num(x, 6)} ${a} to ${b}.`,
       ans: [ans, s(ans)],
       wrong: [
         [x / f, s(x / f), `This goes the wrong way. ${a} → ${b} is a ${big ? "smaller" : "bigger"} unit, so the number gets ${big ? "bigger" : "smaller"}.`],
-        [ans * 10, s(ans * 10), `The decimal moved ${step + 1} places. It should move ${step} (1 ${big ? a : b} = ${num(fac)} ${big ? b : a}).`],
-        [ans / 10, s(ans / 10), `The decimal moved too few places. It should move ${step} (1 ${big ? a : b} = ${num(fac)} ${big ? b : a}).`]],
+        // ×10 is one place too many when multiplying (smaller unit) but one too few when dividing (bigger unit), and ÷10 the reverse
+        [ans * 10, s(ans * 10), big ? tooMany : tooFew],
+        [ans / 10, s(ans / 10), big ? tooFew : tooMany]],
       e: [`1 ${big ? a : b} = ${num(fac)} ${big ? b : a}.`, `Going from ${a} to ${b} is going to a ${big ? "smaller" : "bigger"} unit, so ${big ? "multiply" : "divide"} by ${num(fac)}.`, `${num(x, 6)} ${by} ${num(fac)} = ${s(ans)}.`],
       t: "Smaller unit → bigger number. Moving the decimal 3 places is × or ÷ 1,000."
     };

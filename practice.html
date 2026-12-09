@@ -358,9 +358,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/icons.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
-<script src="data/gen.js?v=1"></script>
+<script src="data/gen.js?v=2"></script>
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
-<script src="data/bank.js?v=2b76f64c85"></script>
+<script src="data/bank.js?v=9b8a87e3ea"></script>
 <script>
 "use strict";
 // The questions come from data/bank.js. If it didn't load (offline before the first visit, or a dropped connection), say so.
@@ -579,7 +579,10 @@ $("#calcX").onclick=()=>$("#calc").classList.remove("show");
   h.addEventListener("pointerdown",e=>{ if(e.target.closest("button"))return; on=true; sx=e.pageX; sy=e.pageY; ox=c.offsetLeft; oy=c.offsetTop; h.setPointerCapture(e.pointerId); });
   h.addEventListener("pointermove",e=>{ if(!on)return; const W=document.documentElement.scrollWidth; c.style.left=Math.max(0,Math.min(W-c.offsetWidth,ox+e.pageX-sx))+"px"; c.style.top=Math.max(0,oy+e.pageY-sy)+"px"; });
   h.addEventListener("pointerup",()=>{on=false;}); h.addEventListener("pointercancel",()=>{on=false;}); })();
-document.addEventListener("keydown",e=>{ if(!$("#calc").classList.contains("show")||e.target.tagName==="INPUT")return; const m={"*":"×","x":"×","/":"÷","-":"−","+":"+","Enter":"=","=":"=","Backspace":"⌫","Escape":"C",".":".","%":"%"}; const k=/^[0-9]$/.test(e.key)?e.key:m[e.key]; if(k){e.preventDefault();calcPress(k);} });
+/* Typing goes to the open calculator, except in a text box (report note, fill-in answer), with Ctrl/Cmd/Alt, or Enter on a
+   button or link outside the calculator (so Enter still presses Check answer or picks a choice). */
+document.addEventListener("keydown",e=>{ const t=e.target, tag=(t&&t.tagName)||""; if(!$("#calc").classList.contains("show")||tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(t&&t.isContentEditable)||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==="Enter"&&t&&t!==document.body&&!t.closest("#calc,.calcico,.calcbtn"))return; const m={"*":"×","x":"×","/":"÷","-":"−","+":"+","Enter":"=","=":"=","Backspace":"⌫","Escape":"C",".":".","%":"%"}; const k=/^[0-9]$/.test(e.key)?e.key:m[e.key]; if(k){e.preventDefault();calcPress(k);} });
 function calcFor(q){ if(!q) calcShow(false); try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){} }
 const SAYBTN=("speechSynthesis" in window)?`<button type="button" class="calcico sayico" title="Read aloud" aria-label="Read this question aloud">🔊 Listen</button>`:"";
 function sayText(t){try{const ss=window.speechSynthesis;if(ss.speaking){ss.cancel();return;}const u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g," ").replace(/\s+/g," ").replace(/_{2,}/g,"blank"));u.lang="en-US";u.rate=0.95;ss.speak(u);}catch(e){}}
@@ -588,7 +591,10 @@ const CALCBTN=`<button type="button" class="calcico" title="Calculator" aria-lab
 
 /* ---------- Item rendering & grading (mc, ms, fib, ord) ---------- */
 // Each rendered item keeps a "view" state: {q, order, resp}
-function newView(q){const n=(q.type==="fib"||q.type==="hs")?0:(q.o||[]).length;let order=shuffle([...Array(n).keys()]);if(q.type==="ord"&&n>1){let g=0;while(order.every((x,i)=>x===i)&&g++<50)order=shuffle(order);}return {q,order,resp:q.type==="ms"?[]:q.type==="ord"?order.slice():null,struck:[]};}
+/* Choices that are only diagram or person letters ("A", "C", "Student B") stay in alphabetical order, so the A–D labels line up with the diagram. */
+const LETTER_OPT=/^(?:(?:Student|Panel|Figure|Graph|Diagram|Point|Curve|Line|Tube|Sample|Trial|Group)\s+)?[A-Z]$/;
+function newView(q){const n=(q.type==="fib"||q.type==="hs")?0:(q.o||[]).length;const lettered=q.type!=="ord"&&n>1&&q.o.every(o=>LETTER_OPT.test(String(o).trim()));
+  let order=lettered?[...Array(n).keys()].sort((x,y)=>String(q.o[x]).localeCompare(String(q.o[y]))):shuffle([...Array(n).keys()]);if(q.type==="ord"&&n>1){let g=0;while(order.every((x,i)=>x===i)&&g++<50)order=shuffle(order);}return {q,order,resp:q.type==="ms"?[]:q.type==="ord"?order.slice():null,struck:[]};}
 const OSBOOK={"Anatomy & Physiology 2e":"anatomy-and-physiology-2e","Biology 2e":"biology-2e","Microbiology":"microbiology"};
 function osLink(c){ const m=/OpenStax (.+?) \(CC BY/.exec(c||""); if(!m||!OSBOOK[m[1]])return ""; const u="https://openstax.org/books/"+OSBOOK[m[1]]+"/pages/1-introduction"; return `<p class="oscredit">Diagram adapted from OpenStax <i>${m[1]}</i> (CC BY-NC-SA 4.0). Access for free at <a href="${u}" target="_blank" rel="noopener">${u}</a></p>`; }
 function itemHTML(v){
