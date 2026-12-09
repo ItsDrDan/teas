@@ -79,7 +79,8 @@ nav.links .n{display:none}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .btn.ghost{background:#fff;color:var(--accent-d);border:2px solid var(--accent);box-shadow:0 3px 0 var(--accent)}
 .btn.sm{padding:7px 13px;font-size:14.5px}
-.btn.big{font-size:20px;padding:8px 22px 8px 10px;gap:10px}
+.btn.big{font-size:20px;padding:8px 22px 8px 10px;gap:10px;white-space:normal;max-width:100%;text-align:left}
+@media(max-width:380px){.btn.big{font-size:17px;padding:8px 16px 8px 8px}}
 .btn.big .lg{width:44px;height:44px;display:grid;place-items:center;font-size:30px}
 .btn.big .lg img{width:44px;height:44px}
 #tourSlot{margin-top:14px}
@@ -458,7 +459,7 @@ function pathSteps(st){
 function nextStep(st){
   const s=pathSteps(st).find(x=>x.next);
   if(!st.ans) return {href:practice({mode:"diag"}),label:"Start with the Diagnostic",why:"New here? It shows which units to review first and builds your plan. Or just try the Daily 5."};
-  return {href:s.href,label:s.cta,why:s.t+": "+s.d.split(". ")[0]+"."};
+  return {href:s.href,label:s.cta,why:s.d.split(". ")[0].replace(/\.+$/,"")+"."};
 }
 
 /* ---------------- Lessons index ---------------- */
@@ -547,7 +548,7 @@ function home(){
       <h2 class="big">Pick how you want to practice</h2>
       <div class="tools t3" id="practiceRow">
         <a class="tool" href="${practice({mode:"drill"})}"><span class="tm">Untimed · one at a time</span><b>Quick Drill</b><span>Step-by-step explanations after every question. Choose a section, unit and level.</span><span class="ct">Start a drill →</span></a>
-        <a class="tool" href="${practice({mode:"missed"})}"><span class="tm">Spaced review</span><b>My missed questions</b><span>Misses come back after 1, 3 and 7 days until they stick.</span><span class="ct">${missCount(st)}</span></a>
+        <a class="tool" href="${practice({mode:"missed"})}"><span class="tm">Spaced review</span><b>My missed questions</b><span>Misses come back the same day, then after 3 and 7 days until they stick.</span><span class="ct">${missCount(st)}</span></a>
         <a class="tool" href="${practice({mode:"timed"})}"><span class="tm">About 10 min</span><b>Timed Set</b><span>10 questions at real TEAS pace, with pacing feedback.</span><span class="ct">Beat the clock →</span></a>
         <a class="tool" href="${practice({mode:"passage"})}"><span class="tm">Reading &amp; Science</span><b>Passages &amp; data sets</b><span>Several questions on one passage, chart or experiment, like the real test.</span><span class="ct">Read a passage →</span></a>
         <a class="tool" href="${practice({mode:"mini"})}"><span class="tm">About 40 min</span><b>Mini Practice Test</b><span>All four sections in test order, with a practice score.</span><span class="ct">Take a mini test →</span></a>
@@ -917,13 +918,13 @@ function renderPlan(P){
   const tot=P.weeks.reduce((n,w)=>n+w.items.length,0)+du, dn=Object.values(P.done).filter(Boolean).length+du;
   const curW=Math.max(1,Math.min(P.weeks.length,Math.floor((pd(today())-start)/(7*864e5))+1));
   $("#planOut").innerHTML=`<div class="card" style="margin-top:16px;display:flex;gap:20px;flex-wrap:wrap;align-items:center">
-      <div class="statrow" style="margin:0"><div><b>${P.weeks.length}</b><span>weeks</span></div><div><b>${pd(P.date).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</b><span>test date</span></div><div><b>${Math.round(dn/tot*100)}%</b><span>done (${dn}/${tot})</span></div></div>
+      <div class="statrow" style="margin:0"><div><b>${P.weeks.length}</b><span>weeks</span></div><div><b>${pd(P.date).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</b><span>test date</span></div><div id="pctDone"><b>${Math.round(dn/tot*100)}%</b><span>done (${dn}/${tot})</span></div></div>
       <div class="tip" style="margin:0;flex:1;min-width:240px"><b>Professor Tip:</b> Missed a few days? That's normal. Press <b>Rebuild plan</b> above: it starts again from today, keeps the units you've finished, and fits the rest into the time you have left.</div></div>
     ${P.start&&pd(P.start)>pd(today())?`<div class="note" style="margin-top:16px"><b>Your test is more than 16 weeks away,</b> so this plan covers the last 16 weeks and starts on ${pd(P.start).toLocaleDateString("en-US",{month:"long",day:"numeric"})}. Until then, do a Daily 5 most days, or start Week 1 early.</div>`:""}${P.weeks.length===1?`<div class="note" style="margin-top:16px"><b>Your test is less than a week away,</b> so this is one short week: a Full Practice Test to find your weak spots, then light review. The units are listed under "If you have extra time."</div>`:""}
     ${P.weeks.length>1?fitAdvice(P):""}${du?`<p class="mini" style="margin:12px 0 0">✓ ${du} unit${du>1?"s":""} finished in an earlier plan.</p>`:""}
     ${P.weeks.map(w=>{const d=w.items.filter(it=>P.done[it.id]).length;const from=new Date(start.getTime()+(w.n-1)*7*864e5);return `<details class="week" ${w.n===curW?"open":""}><summary><span>Week ${w.n}</span><span class="ph ${w.ph==="Content"?"":w.ph==="Practice"?"pr":"fl"}">${w.ph}</span><span class="mini">${from.toLocaleDateString("en-US",{month:"short",day:"numeric"})} · about ${hrsTxt(weekMin(w))}</span><span class="cnt">${d}/${w.items.length}</span></summary><ul>${w.items.map(it=>itemHTML(it,P)).join("")}</ul></details>`;}).join("")}
     ${(P.extra||[]).length?`<details class="week"><summary><span>If you have extra time</span><span class="mini">${P.extra.length} more unit${P.extra.length>1?"s":""}, most-tested first</span></summary><ul>${P.extra.map(x=>`<li><span class="t"><span class="tag s-${x.s}">${SEC[x.s].n}</span> <b>${esc(SEC[x.s].u[x.u-1])}</b> <span class="mini">· <a href="#/learn/${x.s}/${x.u}" style="margin:0">lesson</a></span></span><a href="${practice({section:x.s,unit:x.u})}">Go →</a></li>`).join("")}</ul></details>`:""}`;
-  document.querySelectorAll(".week input[type=checkbox]").forEach(cb=>cb.onchange=()=>{const p=LS.get(PKEY,P);p.done[cb.dataset.id]=cb.checked;LS.set(PKEY,p);cb.closest("li").classList.toggle("dn",cb.checked);const ul=cb.closest("ul");cb.closest("details").querySelector(".cnt").textContent=[...ul.querySelectorAll("input")].filter(x=>x.checked).length+"/"+ul.querySelectorAll("input").length;});
+  document.querySelectorAll(".week input[type=checkbox]").forEach(cb=>cb.onchange=()=>{const p=LS.get(PKEY,P);p.done[cb.dataset.id]=cb.checked;LS.set(PKEY,p);{const d2=Object.values(p.done).filter(Boolean).length+du, pc=$("#pctDone"); if(pc) pc.innerHTML=`<b>${Math.round(d2/tot*100)}%</b><span>done (${d2}/${tot})</span>`;}cb.closest("li").classList.toggle("dn",cb.checked);const ul=cb.closest("ul");cb.closest("details").querySelector(".cnt").textContent=[...ul.querySelectorAll("input")].filter(x=>x.checked).length+"/"+ul.querySelectorAll("input").length;});
 }
 
 /* ---------------- Spanish glossary ---------------- */

@@ -306,7 +306,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
   </div>
   <div class="modes" id="modes">
     <button class="mode on" data-mode="drill"><div class="ic" data-art="m_quick_drill|⚡"></div><b>Quick Drill</b><span>One question at a time, explained step by step.</span></button>
-    <button class="mode" data-mode="missed"><div class="ic" data-art="m_progress|🔁"></div><b>My Missed Questions</b><span id="missTxt">Missed questions come back after 1, 3 and 7 days, then as related questions.</span></button>
+    <button class="mode" data-mode="missed"><div class="ic" data-art="m_progress|🔁"></div><b>My Missed Questions</b><span id="missTxt">Missed questions come back the same day, then after 3 and 7 days, then as related questions.</span></button>
     <button class="mode" data-mode="passage"><div class="ic" data-art="m_passage_sets|📰"></div><b>Passage &amp; Data Sets</b><span>One passage or experiment, 4 questions on it.</span></button>
     <button class="mode" data-mode="timed"><div class="ic" data-art="m_timed|⏱️"></div><b>Timed Set</b><span>10 questions at real TEAS pace.</span></button>
     <button class="mode" data-mode="diag"><div class="ic" data-art="m_study_plan|🩺"></div><b>Diagnostic</b><span>A quick screen of all 47 units. Shows where to start and builds your plan.</span></button>
@@ -795,7 +795,7 @@ function showFb(){ const f=$("#fb"); if(!f||!f.firstElementChild) return; lowerN
 let drillQ=[],drillI=0,drillNew=0,drillGen=false;
 function startMissed(){
   const all=Object.keys(S.miss||{}), due=missDue();
-  if(!all.length){calcShow(false);stage.innerHTML=`<h2 style="font-size:22px">My Missed Questions</h2><p>Nothing here yet. When you miss a question anywhere in Scrub In, it lands here and comes back after 1, 3 and 7 days until you get it right three times. The first time back is the same question; after that you get a related question on the same idea, so you can't pass on memory alone.</p><div class="actions"><button class="btn main" onclick="mode='drill';start()">Start a Quick Drill</button></div>`;return;}
+  if(!all.length){calcShow(false);stage.innerHTML=`<h2 style="font-size:22px">My Missed Questions</h2><p>Nothing here yet. When you miss a question anywhere in Scrub In, it lands here the same day. Get it right and it comes back after 3 days, then 7 days (a miss here starts it over, back tomorrow) until you get it right three times. The first time back is the same question; after that you get a related question on the same idea, so you can't pass on memory alone.</p><div class="actions"><button class="btn main" onclick="mode='drill';start()">Start a Quick Drill</button></div>`;return;}
   if(!due.length&&!startMissed.early){ calcShow(false);
     const next=Math.min(...all.map(id=>S.miss[id].due)), d=new Date(next*864e5+new Date().getTimezoneOffset()*6e4+432e5); // noon on that local day
     stage.innerHTML=`<h2 style="font-size:22px">Nothing due today ✔</h2><p>You have ${all.length} question${all.length>1?"s":""} in your missed deck. The next one comes back on <b>${d.toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})}</b>. Waiting a few days before trying again is what makes it stick.</p><div class="actions"><button class="btn main" id="mdrill">Do a Quick Drill instead</button><button class="btn ghost" id="mearly">Practice them early</button></div><p class="mini">Early practice is fine, but it doesn't move a question forward: only a right answer on its review day does.</p>`;
@@ -972,7 +972,8 @@ function showTQ(){
   const i=T.i,v=T.views[i],q=v.q; calcFor(q);
   // on a phone the question list is folded away so the question itself is on screen; on wider screens it starts open
   if(T.navOpen==null) T.navOpen=window.innerWidth>640||T.items.length<=12;
-  const pas=q._p?`<details ${q._p.id!==(T.lastP||"")?"open":""} style="margin-bottom:10px"><summary style="cursor:pointer;font-weight:800;color:var(--teal-d)">Passage: ${q._p.title}</summary><div class="passage ${passFull?"full":""}" tabindex="0">${q._p.text}</div>${pfullBtn()}</details>`:"";
+  // the passage stays the way the student left it (open at first), so Flag, Back and the next question of the same passage don't fold it
+  const pas=q._p?`<details class="tpass" ${T.passOpen!==false?"open":""} style="margin-bottom:10px"><summary style="cursor:pointer;font-weight:800;color:var(--teal-d)">Passage: ${q._p.title}</summary><div class="passage ${passFull?"full":""}" tabindex="0">${q._p.text}</div>${pfullBtn()}</details>`:"";
   T.lastP=q._p?q._p.id:"";
   stage.innerHTML=`<div class="qhead"><span class="qmeta">${T.title} · Question ${i+1} of ${T.items.length}</span><span>${CALCBTN} <span class="timer ${T.left<=60?"low":""}" id="tclock" role="timer" aria-label="Time left in this section">${fmt(T.left)}</span></span></div>
   <details class="qnav" ${T.navOpen?"open":""}><summary><span id="navsum">${navSum()}</span></summary><div class="dots" role="group" aria-label="Question navigator">${T.views.map((x,k)=>`<button class="dot ${answered(x)?"ans":""} ${k===i?"cur":""} ${T.flag[k]?"flag":""}" data-k="${k}" aria-label="Question ${k+1}${answered(x)?", answered":", not answered"}${T.flag[k]?", flagged":""}"${k===i?' aria-current="true"':""}>${k+1}</button>`).join("")}</div></details>
@@ -980,6 +981,7 @@ function showTQ(){
   <div class="actions"><button class="btn ghost" id="prev" ${i===0?"disabled":""}>← Back</button><button class="btn alt" id="flag" aria-pressed="${T.flag[i]?"true":"false"}">${T.flag[i]?"Unflag":"Flag for review"}</button><button class="btn ghost" id="next">${i===T.items.length-1?"Review":"Next →"}</button><button class="btn main" id="end">End section</button></div>`;
   wireItem(stage,v,()=>{stage.querySelectorAll(".dot")[i].classList.toggle("ans",answered(v));const ns=$("#navsum");if(ns)ns.textContent=navSum();saveRun();});
   stage.querySelector(".qnav").addEventListener("toggle",e=>{T.navOpen=e.target.open;});
+  const tp=stage.querySelector(".tpass"); if(tp) tp.addEventListener("toggle",()=>{T.passOpen=tp.open;});
   stage.querySelectorAll(".dot").forEach(d=>d.onclick=()=>{T.i=+d.dataset.k;showTQ();showTop();});
   $("#prev").onclick=()=>{if(T.i>0){T.i--;showTQ();showTop();}};
   $("#next").onclick=()=>{if(T.i<T.items.length-1){T.i++;showTQ();}else showReview();showTop();};
@@ -1172,7 +1174,7 @@ function startSheet(){
   <div class="actions"><button class="btn ghost" onclick="window.print()">Print this sheet</button></div>`;
 }
 
-function renderMissTxt(){const a=Object.keys(S.miss||{}).length,d=missDue().length;$("#missTxt").textContent=a?`${d} due today · ${a} in your deck. Get each right 3 times, spaced out.`:"Missed questions come back after 1, 3 and 7 days, then as related questions.";}
+function renderMissTxt(){const a=Object.keys(S.miss||{}).length,d=missDue().length;$("#missTxt").textContent=a?`${d} due today · ${a} in your deck. Get each right 3 times, spaced out.`:"Missed questions come back the same day, then after 3 and 7 days, then as related questions.";}
 function start(){ if(T&&!T.done){saveRun();clearInterval(T.iv);T=null;} runLive=false; if(mode!=="mini"&&mode!=="full")TEST=null; syncModes(); renderMissTxt(); renderResume();
   ({drill:startDrill,missed:startMissed,passage:startPassage,timed:startTimed,mini:()=>startTest("mini"),full:()=>startTest("full"),sheet:startSheet,diag:startDiag})[mode](); }
 renderFilters(); renderProgress(); start();
