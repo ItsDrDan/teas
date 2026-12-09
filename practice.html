@@ -46,6 +46,10 @@ header.top h1{font-size:30px;line-height:1.1}
 @media(max-width:560px){.logo img{width:58px;height:58px}}
 .howto{margin:12px 0 0;color:var(--muted);font-weight:600}
 .howrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.howrow .howto{margin:0;flex:1;min-width:220px}
+/* Button + directions standard (games/brand/itsdrdan.css, 2026-12-08): Scrub In keeps its teal, so the shared classes read these */
+body{--accent:var(--teal);--accent-d:var(--teal-d);--accent-soft:var(--teal-bg);--line2:#d2dce2}
+.modes>.dd-group{grid-column:1/-1;margin:6px 0 -4px}.modes>.dd-group:first-child{margin-top:0}
+.fbnext .dd-btn{width:100%}.dd-start[hidden]{display:none}
 @media(max-width:560px){.logo{width:58px;height:58px}header.top h1{font-size:25px}}
 /* pickers */
 .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -292,7 +296,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
     </div>
     <a class="hublink" href="./">← TEAS Study Hub</a>
   </header>
-  <div class="howrow"><p class="howto">1) Pick a section. 2) Pick a mode. 3) Answer, then read the steps.</p><div id="tourSlot"></div></div>
+  <ol class="dd-steps" aria-label="How to practice"><li><i>1</i><span>Pick a <b>section</b></span></li><li><i>2</i><span>Pick a <b>mode</b></span></li><li><i>3</i><span>Answer, then read the steps</span></li></ol>
+  <div class="dd-help"><div id="tourSlot"></div><details class="dd-tips"><summary>More tips</summary><ul><li>New here? Start with the <b>Diagnostic</b>: it shows which units to review first and builds your study plan.</li><li>Modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b> under real TEAS timing.</li><li>Want one topic? Open <b>Choose unit and level</b> under the modes.</li><li><b>Skip ↻</b> gives you a different question. After you check, <b>Next question →</b> is right under the explanation.</li><li>🔊 <b>Listen</b> reads a question aloud, and the 🧮 <b>Calculator</b> works like the one on test day.</li><li>Every question you miss goes to <b>My Missed Questions</b> for spaced review.</li></ul></details></div>
 </div>
 
 <div class="card hidden" id="resume" role="status"></div>
@@ -305,14 +310,17 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
     <button data-sec="en"><span class="si" data-art="sec_en|✏️"></span>English</button>
   </div>
   <div class="modes" id="modes">
+    <h3 class="dd-group"><i>1</i>Learn</h3>
+    <button class="mode" data-mode="sheet"><div class="ic" data-art="m_must_know|📋"></div><b>Must-Know Sheet</b><span>Conversions, formulas, word parts, grammar rules.</span></button>
+    <h3 class="dd-group"><i>2</i>Practice</h3>
     <button class="mode on" data-mode="drill"><div class="ic" data-art="m_quick_drill|⚡"></div><b>Quick Drill</b><span>One question at a time, explained step by step.</span></button>
     <button class="mode" data-mode="missed"><div class="ic" data-art="m_progress|🔁"></div><b>My Missed Questions</b><span id="missTxt">Missed questions come back the same day, then after 3 and 7 days, then as related questions.</span></button>
     <button class="mode" data-mode="passage"><div class="ic" data-art="m_passage_sets|📰"></div><b>Passage &amp; Data Sets</b><span>One passage or experiment, 4 questions on it.</span></button>
+    <h3 class="dd-group"><i>3</i>Test yourself</h3>
+    <button class="mode" data-mode="diag"><div class="ic" data-art="m_study_plan|🩺"></div><b>Diagnostic<span class="dd-start" id="diagStart" hidden>Start here</span></b><span>A quick screen of all 47 units. Shows where to start and builds your plan.</span></button>
     <button class="mode" data-mode="timed"><div class="ic" data-art="m_timed|⏱️"></div><b>Timed Set</b><span>10 questions at real TEAS pace.</span></button>
-    <button class="mode" data-mode="diag"><div class="ic" data-art="m_study_plan|🩺"></div><b>Diagnostic</b><span>A quick screen of all 47 units. Shows where to start and builds your plan.</span></button>
     <button class="mode" data-mode="mini"><div class="ic" data-art="m_mini|🏃"></div><b>Mini Practice Test</b><span>All 4 sections in test order, about 40 minutes.</span></button>
     <button class="mode" data-mode="full"><div class="ic" data-art="m_full_length|🏁"></div><b>Full Practice Test</b><span>170 questions, 209 minutes, real timing.</span></button>
-    <button class="mode" data-mode="sheet"><div class="ic" data-art="m_must_know|📋"></div><b>Must-Know Sheet</b><span>Conversions, formulas, word parts, grammar rules.</span></button>
   </div>
   <details class="topics" id="topicBox">
     <summary>Choose unit and level</summary>
@@ -504,7 +512,7 @@ function evid(c){ const r=c.r||"", n=r.length, rc=n?r.split("1").length-1:0;
   if(c.a<5) return {t:"limited evidence so far",lvl:0};
   if(n>=5){ const p=rc/n; return p>=.8?{t:`strong recent results (${rc} of last ${n})`,lvl:3,p}:p<.6?{t:`more practice recommended (${rc} of last ${n})`,lvl:1,p}:{t:`getting there (${rc} of last ${n})`,lvl:2,p}; }
   const p=c.c/c.a; return p>=.8?{t:"strong so far",lvl:3,p}:p<.6?{t:"more practice recommended",lvl:1,p}:{t:"getting there",lvl:2,p}; }
-function renderProgress(){
+function renderProgress(){ { const ds=$("#diagStart"); if(ds) ds.hidden=!!S.ans; }   // "Start here" only for a brand-new student
   const into=S.xp%150; $("#xpFill").style.width=(into/150*100)+"%";
   $("#xpText").textContent="Level "+(Math.floor(S.xp/150)+1)+" · "+S.xp+" XP · "+(150-into)+" XP to next level";
   $("#sAns").textContent=S.ans; $("#sPct").textContent=S.ans?Math.round(S.cor/S.ans*100)+"%":"–";
@@ -532,7 +540,7 @@ document.querySelectorAll("#secSeg button").forEach(b=>{
   b.classList.toggle("on",b.dataset.sec===sec);
   b.onclick=()=>{sec=b.dataset.sec;fUnit="any";document.querySelectorAll("#secSeg button").forEach(x=>x.classList.toggle("on",x===b));renderFilters();start();};});
 document.querySelectorAll("#modes .mode").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;syncModes();start();showTop(landing());});
-function syncModes(){document.querySelectorAll("#modes .mode").forEach(x=>x.classList.toggle("on",x.dataset.mode===mode));$("#topicBox").classList.toggle("hidden",["sheet","mini","full","passage","missed","diag"].includes(mode));}
+function syncModes(){const ds=$("#diagStart"); if(ds) ds.hidden=!!S.ans;document.querySelectorAll("#modes .mode").forEach(x=>x.classList.toggle("on",x.dataset.mode===mode));$("#topicBox").classList.toggle("hidden",["sheet","mini","full","passage","missed","diag"].includes(mode));}
 $("#logMiss").onchange=renderLog;
 let resetArmed=false;
 $("#resetBtn").onclick=()=>{ if(!resetArmed){resetArmed=true;$("#resetBtn").textContent="Tap again to confirm reset";setTimeout(()=>{resetArmed=false;$("#resetBtn").textContent="Reset my progress";},4000);return;} resetArmed=false;$("#resetBtn").textContent="Reset my progress";S=fresh();save();if(!(T&&!T.done))clearRun();if(typeof renderResume==="function")renderResume();renderProgress();toast("Progress reset, including any saved test you hadn't finished.");};
@@ -783,9 +791,10 @@ function jumpTo(el){ if(embedded()){ const go=()=>{try{el.scrollIntoView({block:
    (games/brand/embed.js ddView; call it straight from the tap). Without ddView the old code below runs. */
 function showTop(el){ el=el||stage; if(window.ddView){ ddView.toQuestion(el); return; } requestAnimationFrame(()=>{ const r=el.getBoundingClientRect();
   if(embedded()||r.top<0||r.top>innerHeight*0.25) jumpTo(el); }); }
-/* A second Next button at the end of the explanation, so students don't scroll back up (same label as the top one). */
+/* Next button at the end of the explanation, so students don't scroll back up. Button standard (2026-12-08): the top Check answer
+   hides after a check, so this is the one filled button on screen; it presses the hidden one, which does the advancing. */
 function lowerNext(f){ const c=$("#chk"); if(!c||f.querySelector(".fbnext")) return;
-  f.insertAdjacentHTML("beforeend",`<div class="actions fbnext"><button class="btn main" type="button">${c.textContent}</button></div>`);
+  f.insertAdjacentHTML("beforeend",`<div class="actions fbnext"><button class="dd-btn" type="button">${c.textContent}</button></div>`);
   f.querySelector(".fbnext button").onclick=()=>{ c.click(); if(window.ddView){ const go=()=>ddView.toQuestion(stage,{behavior:"auto"}); go(); if(!embedded()) setTimeout(go,250); } else showTop(); };
 }
 function showFb(){ const f=$("#fb"); if(!f||!f.firstElementChild) return; lowerNext(f); if(window.ddView){ ddView.reveal(f,{keep:stage.querySelector(".stem")||stage}); return; }
@@ -835,7 +844,7 @@ function showDrill(){
   const cid=q._card||q.id, card=drillMissed&&S.miss[cid];
   const mb=card?` <span class="tag" style="background:#fff4cc;color:#7a5a00">${drillMissed.early?"Early practice":`Review ${card.b+1} of 3${q._card?" · a related question":""}`}</span>`:"";
   stage.innerHTML=`<div class="qhead"><span>${tagFor(q)}${mb}</span><span class="qmeta">${drillMissed?"Missed deck · ":""}${drillGen?`Question ${drillI+1}`:`Question ${drillI+1} of ${drillQ.length}`} ${SAYBTN} ${CALCBTN}</span></div>
-  ${pas}${itemHTML(v)}<div class="actions"><button class="btn main" id="chk" disabled>Check answer</button><button class="btn ghost" id="skip">Skip</button></div><div id="fb" aria-live="polite"></div>`;
+  ${pas}${itemHTML(v)}<div class="actions"><button class="dd-btn" id="chk" disabled>Check answer</button><button class="dd-btn-quiet" id="skip">Skip ↻</button></div><div id="fb" aria-live="polite"></div>`;
   let done=false;
   wireSay(stage,v); wireItem(stage,v,()=>{if(!done)$("#chk").disabled=!answered(v);});
   $("#skip").onclick=()=>{drillI++;showDrill();showTop();};
@@ -846,10 +855,10 @@ function showDrill(){
     const note=!drillMissed?"":!ok?`${q._card?"This was a related question, so the original goes back to the start. ":""}It stays in your deck and comes back tomorrow.`
       :!wasDue?"Right! Early practice doesn't change the schedule, so it still comes back on its review day."
       :after?`Nice. It comes back in ${when(GAPS[after.b])}${after.b>=1?", as a related question":""}.`:"Mastered! You got it right three times, spaced out, so it's out of your missed deck.";
-    $("#fb").innerHTML=feedbackHTML(v,ok)+(note?`<p class="mini">${note}</p>`:""); $("#chk").textContent="Next question →"; $("#chk").disabled=false;
+    $("#fb").innerHTML=feedbackHTML(v,ok)+(note?`<p class="mini">${note}</p>`:""); $("#chk").textContent="Next question →"; $("#chk").disabled=false; $("#chk").hidden=true;   // one filled button: Next question → shows under the explanation (lowerNext)
     const sk=$("#skip"), gk=q.src==="gen"?q.gen.slice(7):ok&&!drillMissed&&q.sec==="ma"?shuffle(genKeys(q.unit))[0]:null;
     // 🔢 after a new-numbers question, or a math question answered right (a miss already offers "Try another one like this"): the same kind of calculation with new numbers, inserted as the next question
-    if(gk){ const nb=document.createElement("button"); nb.className="btn ghost"; nb.id="genmore"; nb.type="button";
+    if(gk){ const nb=document.createElement("button"); nb.className="dd-btn-quiet"; nb.id="genmore"; nb.type="button";
       nb.textContent=q.src==="gen"?"🔢 Same type, new numbers":"🔢 New numbers: "+GEN.T[gk].title.toLowerCase();
       nb.onclick=()=>{ const g=genQ(gk); if(!g) return; drillQ.splice(drillI+1,0,g); drillI++; showDrill(); showTop(); };
       $("#chk").after(nb); }
@@ -882,13 +891,13 @@ function showPQ(){
   const old=stage.querySelector(".pgrid .passage"), keepTop=old&&old.dataset.p===p.id?old.scrollTop:0;
   stage.innerHTML=`<div class="pgrid"><div><div class="passage ${passFull?"full":""}" data-p="${p.id}" tabindex="0" aria-label="Passage: ${esc(p.title)}"><h3>${p.title}</h3>${p.text}</div>${pfullBtn()}</div><div>
   <div class="qhead"><span><span class="tag ${q.sec}">Question ${pI+1} of ${p.qs.length}</span> <span class="tag">${SEC[q.sec].u[q.unit-1]}</span></span><span>${SAYBTN} ${CALCBTN} <button class="linkbtn" id="backP">← Sets</button></span></div>
-  ${itemHTML(v)}<div class="actions"><button class="btn main" id="chk" disabled>Check answer</button></div><div id="fb" aria-live="polite"></div></div></div>`;
+  ${itemHTML(v)}<div class="actions"><button class="dd-btn" id="chk" disabled>Check answer</button></div><div id="fb" aria-live="polite"></div></div></div>`;
   $("#backP").onclick=startPassage; wireSay(stage,v); { const box=stage.querySelector(".pgrid .passage"); if(box&&keepTop) box.scrollTop=keepTop; }
   let done=false; wireItem(stage,v,()=>{if(!done)$("#chk").disabled=!answered(v);});
   $("#chk").onclick=()=>{
     if(done){pI++;showPQ();showTop();return;}
     done=true; const ok=grade(v); if(ok)pScore++; reveal(stage,v); record(q,ok,undefined,v);
-    $("#fb").innerHTML=feedbackHTML(v,ok); $("#chk").textContent=pI+1<p.qs.length?"Next question →":"See results →"; $("#chk").disabled=false; showFb();
+    $("#fb").innerHTML=feedbackHTML(v,ok); $("#chk").textContent=pI+1<p.qs.length?"Next question →":"See results →"; $("#chk").disabled=false; $("#chk").hidden=true; showFb();
   };
 }
 
@@ -1184,10 +1193,11 @@ if(params.get("mode")||params.get("section")) setTimeout(()=>{ if(!embedded()) s
 /* First-time tour (shared tour.v2.js). Runs on its own once, for a new student who opened Scrub In without a deep link. */
 if(window.ddTour) ddTour.init({id:"scrubin",button:"#tourSlot",isNew:()=>!S.ans,
   auto:()=>!params.get("mode")&&!params.get("section"),steps:[
+  [".dd-help .dd-tips","<b>More tips</b>: where to start, Skip, Listen, the calculator and your missed questions."],
   ["#secSeg","Pick a TEAS section to practice, or keep <b>All 4 sections</b> for a mix."],
-  ["#modes","The modes. New here? Start with the <b>Diagnostic</b>: it shows which units to review first. <b>Quick Drill</b> explains every question; <b>Timed Set</b>, <b>Mini Practice Test</b> and <b>Full Practice Test</b> use real TEAS timing."],
+  ["#modes","The modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b>. New here? Start with the <b>Diagnostic</b>: it shows which units to review first. <b>Quick Drill</b> explains every question; <b>Timed Set</b>, <b>Mini Practice Test</b> and <b>Full Practice Test</b> use real TEAS timing."],
   ["#topicBox","Want one topic? Open this to pick a unit and level."],
-  ["#stage","Your question. Answer it, tap <b>Check answer</b>, then read the steps. 🔈 <b>Listen</b> reads it aloud, and the <b>Calculator</b> works like the one on test day."],
+  ["#stage","Your question. Answer it, tap <b>Check answer</b>, then read the steps. <b>Next question →</b> is right under the explanation, and <b>Skip ↻</b> gives you a different question. 🔈 <b>Listen</b> reads it aloud, and the <b>Calculator</b> works like the one on test day."],
   ["#progCard","<b>Your progress</b>: XP, streaks, accuracy by unit, why you miss questions, and achievements. Saved on this device."]]});
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 

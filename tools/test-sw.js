@@ -28,7 +28,7 @@ const caches = {
   async match(req, o) { for (const c of stores.values()) { const r = await c.match(req, o); if (r) return r; } return undefined; }
 };
 /* ---- fake network backed by the repo ---- */
-const TYPES = { ".html": "text/html", ".json": "application/json", ".js": "text/javascript", ".webp": "image/webp", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const TYPES = { ".html": "text/html", ".json": "application/json", ".js": "text/javascript", ".webp": "image/webp", ".png": "image/png", ".webmanifest": "application/manifest+json", ".css": "text/css" };
 const NET = { mode: "online", broken: new Set(), log: [], inits: [] };
 async function net(req, init) {
   NET.inits.push(init || null);
@@ -40,6 +40,8 @@ async function net0(req) {
   if (NET.mode === "slow") await new Promise(r => setTimeout(r, 6000));
   if (NET.broken.has(url.pathname)) throw new TypeError("Failed to fetch");
   let rel = decodeURIComponent(url.pathname.replace(/^\/teas\//, "")) || "index.html";
+  // the shared brand sheet lives in the games repo; a stand-in keeps this test independent of that clone
+  if (url.pathname === "/games/brand/itsdrdan.css") { const r = new Response(".dd-btn{}", { status: 200, headers: { "Content-Type": "text/css" } }); Object.defineProperty(r, "type", { value: "basic" }); return r; }
   const f = path.join(ROOT, rel);
   const mk = (body, status, type) => { const r = new Response(body, { status, headers: { "Content-Type": type } }); Object.defineProperty(r, "type", { value: "basic" }); Object.defineProperty(r, "url", { value: url.href }); return r; };
   if (NET.mode === "404" || !f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return mk("<!DOCTYPE html><title>404</title>Not found", 404, "text/html");
@@ -77,6 +79,8 @@ const CACHE = vm.runInContext("CACHE", ctx), ART = vm.runInContext("ART", ctx), 
   r = await get("data/learn.json"); ok(r.status === 200 && (await r.json()).units.length === 47, "online data load failed");
   ok(NET.inits.at(-1) && NET.inits.at(-1).cache === "no-cache", "pages and data are fetched without checking the server, so a browser-cached old copy can be shown after an update");
   ok((await get("https://fonts.googleapis.com/css2?family=Nunito")) === null, "an outside request was intercepted");
+  r = await get("/games/brand/itsdrdan.css"); ok(r && r.status === 200 && /dd-btn/.test(await r.text()), "the shared stylesheet did not load online");
+  await new Promise(res => setTimeout(res, 20));
 
   r = await get("data/bank.js?v=abc123"); ok(r.status === 200 && /const Q = \[/.test(await r.text()), "the versioned bank did not load online");
   await new Promise(res => setTimeout(res, 20));
@@ -95,6 +99,7 @@ const CACHE = vm.runInContext("CACHE", ctx), ART = vm.runInContext("ART", ctx), 
   ok(r.status === 503 && !/<html|<!doctype/i.test(body), `a data file that was never saved came back as status ${r.status} with ${/<html|<!doctype/i.test(body) ? "an HTML page" : "text"}; it must be a plain 503 so the app shows its offline message`);
   r = await get(ART.find(a => a.includes("/dg/"))); ok(r.status === 200 && r.headers.get("Content-Type") === "image/webp", "a diagram that was never viewed is not available offline");
   r = await get("assets/dg/none.webp"); ok(r.status === 503, "a missing picture offline did not return a clean error");
+  r = await get("/games/brand/itsdrdan.css"); ok(r && r.status === 200 && r.headers.get("Content-Type") === "text/css", "the shared stylesheet (standard buttons) was not saved for offline use");
 
   console.log("Bad responses and slow connections");
   NET.mode = "404";

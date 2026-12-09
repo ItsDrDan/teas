@@ -84,6 +84,9 @@ nav.links .n{display:none}
 .btn.big .lg{width:44px;height:44px;display:grid;place-items:center;font-size:30px}
 .btn.big .lg img{width:44px;height:44px}
 #tourSlot{margin-top:14px}
+/* Button + directions standard (games/brand/itsdrdan.css, 2026-12-08) */
+.hero .dd-help{margin-top:14px;max-width:640px}.hero .dd-help #tourSlot{margin-top:0}
+.blk>.dd-group{margin:0 0 8px}.qact>.dd-btn{flex:1 1 auto}
 .ctarow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:22px}
 .ctarow span{color:var(--muted);font-weight:700;font-size:15.5px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}
@@ -499,7 +502,7 @@ function home(){
     </form>
     <div class="chips"><span class="mini" style="font-weight:700">Try:</span>${["dosage","kidney","Punnett","pH","semicolon","main idea"].map(t=>`<a class="chip" href="#/search?q=${encodeURIComponent(t)}">${t}</a>`).join("")}</div>
     <div class="ctarow">${(()=>{const nx=nextStep(st);return `<a class="btn big" href="${nx.href}"><span class="lg" data-art="logo_game|🩺"></span>${nx.label} →</a><span>${nx.why}</span>`;})()}</div>
-    <div id="tourSlot"></div>
+    <div class="dd-help"><div id="tourSlot"></div><details class="dd-tips"><summary>More tips</summary><ul><li>New here? Take the <b>Diagnostic</b> first. It shows which units to review and builds your study plan.</li><li>Go in order: <b>Learn</b> (lessons, flashcards), then <b>Practice</b> in Scrub In, then <b>Test yourself</b> under real timing.</li><li>Search any topic above, like “dosage” or “semicolon”.</li><li>The <b>Daily 5</b> takes about 6 minutes. Do it every day to keep your streak.</li><li>On a phone, <b>Menu</b> holds Lessons, Flashcards, your Study Plan and your report.</li><li>Your progress is saved only in this browser. Use <b>Save a backup file</b> in your report to move it to another device.</li></ul></details></div>
   </div></div>
   <div class="wrap">
     <section class="blk" style="padding-top:28px">
@@ -533,7 +536,7 @@ function home(){
         </a>`).join("")}</div>
     </section>
     <section class="blk">
-      <div class="kicker">Learn</div>
+      <h3 class="dd-group"><i>1</i>Learn</h3>
       <h2 class="big">Study tools</h2>
       <div class="tools" id="toolsRow">
         <a class="tool" href="#/learn"><span class="ti" data-art="m_quick_drill|💡"></span><span class="tm">3 min each</span><b>Lessons</b><span>One short lesson per unit: key facts, a worked example and the common trap.</span><span class="ct">See all 47 lessons →</span></a>
@@ -544,13 +547,19 @@ function home(){
       </div>
     </section>
     <section class="blk">
-      <div class="kicker">Practice in Scrub In</div>
+      <h3 class="dd-group"><i>2</i>Practice<small>in Scrub In</small></h3>
       <h2 class="big">Pick how you want to practice</h2>
       <div class="tools t3" id="practiceRow">
         <a class="tool" href="${practice({mode:"drill"})}"><span class="tm">Untimed · one at a time</span><b>Quick Drill</b><span>Step-by-step explanations after every question. Choose a section, unit and level.</span><span class="ct">Start a drill →</span></a>
         <a class="tool" href="${practice({mode:"missed"})}"><span class="tm">Spaced review</span><b>My missed questions</b><span>Misses come back the same day, then after 3 and 7 days until they stick.</span><span class="ct">${missCount(st)}</span></a>
-        <a class="tool" href="${practice({mode:"timed"})}"><span class="tm">About 10 min</span><b>Timed Set</b><span>10 questions at real TEAS pace, with pacing feedback.</span><span class="ct">Beat the clock →</span></a>
         <a class="tool" href="${practice({mode:"passage"})}"><span class="tm">Reading &amp; Science</span><b>Passages &amp; data sets</b><span>Several questions on one passage, chart or experiment, like the real test.</span><span class="ct">Read a passage →</span></a>
+      </div>
+    </section>
+    <section class="blk">
+      <h3 class="dd-group"><i>3</i>Test yourself<small>real TEAS timing</small></h3>
+      <h2 class="big">Practice under the clock</h2>
+      <div class="tools t3" id="testRow">
+        <a class="tool" href="${practice({mode:"timed"})}"><span class="tm">About 10 min</span><b>Timed Set</b><span>10 questions at real TEAS pace, with pacing feedback.</span><span class="ct">Beat the clock →</span></a>
         <a class="tool" href="${practice({mode:"mini"})}"><span class="tm">About 40 min</span><b>Mini Practice Test</b><span>All four sections in test order, with a practice score.</span><span class="ct">Take a mini test →</span></a>
         <a class="tool" href="${practice({mode:"full"})}"><span class="tm">170 questions · 209 min</span><b>Full Practice Test</b><span>Real timing, TEAS scoring rules and a full report. Your place is saved if the page closes.</span><span class="ct">Take the full test →</span></a>
       </div>
@@ -750,7 +759,7 @@ async function daily(){
         <div class="stem">${String(q.q).replace(/\n\n/g,"<br><br>").replace(/\n/g,"<br>")}</div>
         <div id="opts">${o.map((oi,k)=>`<button class="opt" data-k="${oi}"><span class="l">${"ABCD"[k]}</span><span>${q.o[oi]}</span></button>`).join("")}</div>
         <div id="fb"></div>
-        <div class="qact"><button class="btn" id="chk" disabled>Check</button></div>
+        <div class="qact"><button class="dd-btn" id="chk" disabled>Check answer</button></div>
       </div></div>`;
     paintArt(app);
     const btns=[...document.querySelectorAll(".opt")];
@@ -1195,8 +1204,10 @@ if(window.ddTour) ddTour.init({id:"teashub",button:"#tourSlot",
   ["#pathSteps","Three steps to test day: find where to start, study the units that need it, then prove it under time."],
   ["#menuopen","On a phone, <b>Menu</b> holds Lessons, the Daily 5, Flashcards, your Study Plan and your report."],
   ["#secGrid","The four TEAS sections, in test order. Open one to see its units, lessons and practice buttons."],
-  ["#toolsRow","Study tools: 3-minute <b>lessons</b>, <b>flashcards</b>, a printable <b>Must-Know Sheet</b>, a <b>Spanish glossary</b> and a test-day checklist."],
-  ["#practiceRow","Practice happens in <b>Scrub In</b>, the practice app: Quick Drill, your missed questions, passages, and timed practice tests."],
+  [".hero .dd-tips","<b>More tips</b>: where to start, the Daily 5, search, and how to save your progress."],
+  ["#toolsRow","<b>1 Learn</b>. Study tools: 3-minute <b>lessons</b>, <b>flashcards</b>, a printable <b>Must-Know Sheet</b>, a <b>Spanish glossary</b> and a test-day checklist."],
+  ["#practiceRow","<b>2 Practice</b> happens in <b>Scrub In</b>, the practice app: Quick Drill, your missed questions, and passages."],
+  ["#testRow","<b>3 Test yourself</b> under real TEAS timing: a Timed Set, the Mini Practice Test and the Full Practice Test."],
   ["#progCard","<b>Your progress</b>: your scores and weakest units show up here once you answer a few questions. Saved on this device."],
   [".hero .ctarow .btn","That's the tour. When you're ready, start here. (Replay it any time with 🧭 Tour.)"]]});
 </script>
