@@ -783,7 +783,12 @@ function jumpTo(el){ if(embedded()){ const go=()=>{try{el.scrollIntoView({block:
    (games/brand/embed.js ddView; call it straight from the tap). Without ddView the old code below runs. */
 function showTop(el){ el=el||stage; if(window.ddView){ ddView.toQuestion(el); return; } requestAnimationFrame(()=>{ const r=el.getBoundingClientRect();
   if(embedded()||r.top<0||r.top>innerHeight*0.25) jumpTo(el); }); }
-function showFb(){ const f=$("#fb"); if(!f||!f.firstElementChild) return; if(window.ddView){ ddView.reveal(f,{keep:stage.querySelector(".stem")||stage}); return; }
+/* A second Next button at the end of the explanation, so students don't scroll back up (same label as the top one). */
+function lowerNext(f){ const c=$("#chk"); if(!c||f.querySelector(".fbnext")) return;
+  f.insertAdjacentHTML("beforeend",`<div class="actions fbnext"><button class="btn main" type="button">${c.textContent}</button></div>`);
+  f.querySelector(".fbnext button").onclick=()=>{ c.click(); if(window.ddView){ const go=()=>ddView.toQuestion(stage,{behavior:"auto"}); go(); if(!embedded()) setTimeout(go,250); } else showTop(); };
+}
+function showFb(){ const f=$("#fb"); if(!f||!f.firstElementChild) return; lowerNext(f); if(window.ddView){ ddView.reveal(f,{keep:stage.querySelector(".stem")||stage}); return; }
   requestAnimationFrame(()=>{ const r=f.getBoundingClientRect(); const act=f.previousElementSibling&&f.previousElementSibling.classList.contains("actions")?f.previousElementSibling:f;
     if(embedded()||r.top>innerHeight*0.55||r.bottom>innerHeight) jumpTo(act); }); }
 /* ---------- Drill ---------- */
