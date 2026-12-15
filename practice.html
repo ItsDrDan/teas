@@ -70,6 +70,7 @@ body{--accent:var(--teal);--accent-d:var(--teal-d);--accent-soft:var(--teal-bg);
 details.topics{margin-top:14px}
 details.topics summary{cursor:pointer;font-weight:800;color:var(--teal-d);padding:6px 0}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.txrow{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
 .chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700;min-height:40px}
 .chip.on{background:var(--teal-bg);border-color:var(--teal);color:var(--teal-d)}
 .mini{font-size:14px;color:var(--muted)}
@@ -318,7 +319,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
     <button class="mode" data-mode="passage"><div class="ic" data-art="m_passage_sets|📰"></div><b>Passage &amp; Data Sets</b><span>One passage or experiment, 4 questions on it.</span></button>
     <h3 class="dd-group"><i>3</i>Test yourself</h3>
     <button class="mode" data-mode="diag"><div class="ic" data-art="m_study_plan|🩺"></div><b>Diagnostic<span class="dd-start" id="diagStart" hidden>Start here</span></b><span>A quick screen of all 47 units. Shows where to start and builds your plan.</span></button>
-    <button class="mode" data-mode="timed"><div class="ic" data-art="m_timed|⏱️"></div><b>Timed Set</b><span>10 questions at real TEAS pace.</span></button>
+    <button class="mode" data-mode="timed"><div class="ic" data-art="m_timed|⏱️"></div><b>Timed Set</b><span>10 questions at real TEAS pace (♿ 1.5× or 2× if you need it).</span></button>
     <button class="mode" data-mode="mini"><div class="ic" data-art="m_mini|🏃"></div><b>Mini Practice Test</b><span>All 4 sections in test order, about 40 minutes.</span></button>
     <button class="mode" data-mode="full"><div class="ic" data-art="m_full_length|🏁"></div><b>Full Practice Test</b><span>170 questions, 209 minutes, real timing.</span></button>
   </div>
@@ -393,6 +394,12 @@ const ORDER=["rd","ma","sc","en"];
 const LV={E:"Easy",M:"Medium",H:"Hard"};
 const MODEN={diag:"Diagnostic",drill:"Quick Drill",missed:"Missed deck",passage:"Passage & Data Sets",timed:"Timed Set",mini:"Mini Practice Test",full:"Full Practice Test"};
 const PACE={rd:55*60/45, ma:57*60/38, sc:60*60/50, en:60};
+/* ♿ extended time (equity audit 2026-12-15): Timed Set and the Mini/Full practice tests can run at 1.5× or 2× real pace,
+   so students with approved testing accommodations practice at their own time limit. Kept on this device in dd-time-x
+   (shared with the other Dr. Dan games that offer it). The Diagnostic already runs at 1.5×; Quick Drill is untimed. */
+const TXS=[1,1.5,2];let tX=(()=>{try{const v=+localStorage.getItem("dd-time-x");return TXS.includes(v)?v:1}catch(e){return 1}})();
+function txPick(){return `<div class="txrow" role="radiogroup" aria-label="Time limit">${TXS.map(x=>`<button type="button" class="chip${x===tX?" on":""}" role="radio" aria-checked="${x===tX}" data-tx="${x}">${x===1?"Real pace":x+"× time"}</button>`).join("")}</div><p class="mini">♿ Approved for extended testing time? Pick <b>1.5×</b> or <b>2×</b> to practice at your own limit. It stays on for this device.</p>`;}
+function txBind(redo){document.querySelectorAll(".txrow [data-tx]").forEach(b=>b.onclick=()=>{tX=+b.dataset.tx;try{localStorage.setItem("dd-time-x",tX)}catch(e){}redo();});}
 const TYPEN={ms:"Select all that apply",fib:"Fill in the blank",ord:"Ordered response",hs:"Hot spot"};
 
 /* ---------- Art with emoji fallback ---------- */
@@ -1031,8 +1038,8 @@ function reviewList(B,mount){
 
 function paceHTML(blocks){
   const rows=blocks.map(B=>{const s=B.views[0]?B.views[0].q.sec:null;const used=B.views.reduce((n,v)=>n+(v.tm||0),0);const avg=used/Math.max(1,B.views.length);
-    const tgt=B.views.reduce((n,v)=>n+PACE[v.q.sec],0)/Math.max(1,B.views.length);const blank=B.views.filter(v=>!answered(v)).length;
-    const slow=B.views.map((v,k)=>({k,t:v.tm||0,lim:PACE[v.q.sec]})).filter(x=>x.t>x.lim*1.8).sort((a,b)=>b.t-a.t).slice(0,3);
+    const bx=B.secs&&B.views.length?Math.max(1,B.secs/B.views.reduce((n,v)=>n+PACE[v.q.sec],0)):1;const tgt=bx*B.views.reduce((n,v)=>n+PACE[v.q.sec],0)/Math.max(1,B.views.length);const blank=B.views.filter(v=>!answered(v)).length;
+    const slow=B.views.map((v,k)=>({k,t:v.tm||0,lim:bx*PACE[v.q.sec]})).filter(x=>x.t>x.lim*1.8).sort((a,b)=>b.t-a.t).slice(0,3);
     return {label:B.label||B.title,avg,tgt,blank,timedOut:B.timedOut,slow};});
   return `<div class="sechead">Pacing</div><table class="data"><tr><th>Section</th><th>Your pace</th><th>TEAS pace</th><th></th></tr>${rows.map(r=>`<tr><td>${r.label}</td><td>${Math.round(r.avg)} s / question</td><td>${Math.round(r.tgt)} s</td><td>${r.timedOut?`⏰ Time ran out${r.blank?` · ${r.blank} blank`:""}`:r.blank?`⚠️ ${r.blank} left blank: always guess`:r.avg>r.tgt*1.1?"🐢 A bit slow":r.avg<r.tgt*0.5?"⚡ Fast: double-check your work":"✅ On pace"}</td></tr>`).join("")}</table>
   ${rows.some(r=>r.slow.length)?`<p class="mini">Questions that took much longer than test pace: ${rows.filter(r=>r.slow.length).map(r=>`${r.label}: ${r.slow.map(x=>"#"+(x.k+1)+" ("+Math.round(x.t)+" s)").join(", ")}`).join(" · ")}. On test day, flag a slow question, guess, and come back if time allows.</p>`:""}`;
@@ -1043,8 +1050,9 @@ function repNote(rep,n){ return rep?`<p class="mini">${repLine(rep,n)}</p>`:""; 
 function startTimed(){
   calcShow(false);
   const pl=pool(); if(pl.length<4){stage.innerHTML='<p>Turn on more units or levels above (you need at least 4 questions) to build a timed set.</p>';return;}
-  const items=newFirst(pl.filter(q=>!q.x).length>=4?pl.filter(q=>!q.x):pl).slice(0,10), rep=items.filter(q=>S.seen[q.id]).length; const secs=Math.round(items.reduce((n,q)=>n+PACE[q.sec],0)); const label=sec==="all"?"Mixed":SEC[sec].n;
-  stage.innerHTML=`<h2 style="font-size:22px">Timed Set: ${label}</h2><p>${items.length} questions · ${fmt(secs)}. That's real TEAS pace (Reading ≈ 73 s, Math ≈ 90 s, Science ≈ 72 s, English = 60 s per question). Every question has the calculator button, just like the real test. Cross out choices with ✕ and flag questions to revisit.</p>${repNote(rep,items.length)}<div class="actions"><button class="btn main" id="go">Start the clock</button></div>`;
+  const items=newFirst(pl.filter(q=>!q.x).length>=4?pl.filter(q=>!q.x):pl).slice(0,10), rep=items.filter(q=>S.seen[q.id]).length; const secs=Math.round(tX*items.reduce((n,q)=>n+PACE[q.sec],0)); const label=sec==="all"?"Mixed":SEC[sec].n;
+  stage.innerHTML=`<h2 style="font-size:22px">Timed Set: ${label}</h2><p>${items.length} questions · ${fmt(secs)}. ${tX>1?`That's ${tX}× real TEAS pace (extended time).`:"That's real TEAS pace (Reading ≈ 73 s, Math ≈ 90 s, Science ≈ 72 s, English = 60 s per question)."} Every question has the calculator button, just like the real test. Cross out choices with ✕ and flag questions to revisit.</p>${txPick()}${repNote(rep,items.length)}<div class="actions"><button class="btn main" id="go">Start the clock</button></div>`;
+  txBind(startTimed);
   armNew($("#go"),()=>runBlock({items,secs,title:label,start:true,run:"timed",onDone:timedDone}));
 }
 function timedDone(B){
@@ -1122,20 +1130,21 @@ function sampleSection(s,scale){
 function startTest(kind){
   calcShow(false);
   const full=kind==="full";
-  const rows=ORDER.map(s=>`<tr><td>${SEC[s].n}</td><td>${SEC[s].q} questions · ${SEC[s].min} min</td><td>${full?`${SEC[s].q} questions · ${SEC[s].min} min`:`10 questions · about ${Math.round(10*PACE[s]/60)} min`}</td></tr>`).join("");
+  const rows=ORDER.map(s=>`<tr><td>${SEC[s].n}</td><td>${SEC[s].q} questions · ${SEC[s].min} min</td><td>${full?`${SEC[s].q} questions · ${Math.round(SEC[s].min*tX)} min`:`10 questions · about ${Math.round(10*PACE[s]*tX/60)} min`}</td></tr>`).join("");
   stage.innerHTML=`<h2 style="font-size:22px">${full?"Full Practice Test":"Mini Practice Test"}</h2>
   <p>${full?"The whole test, in the real order with real timing. Set aside about 3½ hours.":"A shortened test day in the real order. Questions are picked to match the TEAS blueprint."} Once you submit a section, you can't go back to it, just like the real test. There are no hints or explanations until the end. The calculator button is on every question, as it is on the real test.</p>
   <table class="data"><tr><th>Section</th><th>Real TEAS 7</th><th>This version</th></tr>${rows}</table>
   <p class="mini">Scoring matches the TEAS rules: a blank counts as wrong, and select-all and ordering questions earn credit only when the whole answer is right. On the real test, 20 of the 170 questions are unscored tryouts and ATI adjusts scores for the difficulty of each test form. This practice test counts every question and can't make that adjustment, so the result is your practice accuracy, not an ATI score.</p>
   <p class="mini">If the page closes or your battery dies, your answers and remaining time are saved in this browser and you can resume.</p>
-  <div class="actions"><button class="btn main" id="go">Start Section 1: Reading</button></div>`;
+  ${txPick()}<div class="actions"><button class="btn main" id="go">Start Section 1: Reading</button></div>`;
+  txBind(()=>startTest(kind));
   armNew($("#go"),()=>{TEST={kind,k:0,results:[]};nextTest();});
 }
 function nextTest(){
   const s=ORDER[TEST.k], full=TEST.kind==="full";
   const items=full?sampleSection(s,1):shuffle(sampleSection(s,10/SEC[s].q));
   if(!items.length){TEST.k++; if(TEST.k<ORDER.length) return nextTest(); return TEST.results.length?finishTest():startTest(TEST.kind);}
-  const secs=full?SEC[s].min*60:Math.round(items.length*PACE[s]), rep=items.filter(q=>S.seen[q.id]).length;
+  const secs=Math.round(tX*(full?SEC[s].min*60:items.length*PACE[s])), rep=items.filter(q=>S.seen[q.id]).length;
   runBlock({items,secs,title:`Section ${TEST.k+1}: ${SEC[s].n}`,run:"test",onDone:testDone});
   if(rep) toast(`${SEC[s].n}: `+repLine(rep,items.length));
 }
@@ -1195,7 +1204,7 @@ if(window.ddTour) ddTour.init({id:"scrubin",button:"#tourSlot",isNew:()=>!S.ans,
   auto:()=>!params.get("mode")&&!params.get("section"),steps:[
   [".dd-help .dd-tips","<b>More tips</b>: where to start, Skip, Listen, the calculator and your missed questions."],
   ["#secSeg","Pick a TEAS section to practice, or keep <b>All 4 sections</b> for a mix."],
-  ["#modes","The modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b>. New here? Start with the <b>Diagnostic</b>: it shows which units to review first. <b>Quick Drill</b> explains every question; <b>Timed Set</b>, <b>Mini Practice Test</b> and <b>Full Practice Test</b> use real TEAS timing."],
+  ["#modes","The modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b>. New here? Start with the <b>Diagnostic</b>: it shows which units to review first. <b>Quick Drill</b> explains every question; <b>Timed Set</b>, <b>Mini Practice Test</b> and <b>Full Practice Test</b> use real TEAS timing, with a ♿ 1.5× or 2× time choice for approved accommodations."],
   ["#topicBox","Want one topic? Open this to pick a unit and level."],
   ["#stage","Your question. Answer it, tap <b>Check answer</b>, then read the steps. <b>Next question →</b> is right under the explanation, and <b>Skip ↻</b> gives you a different question. 🔈 <b>Listen</b> reads it aloud, and the <b>Calculator</b> works like the one on test day."],
   ["#progCard","<b>Your progress</b>: XP, streaks, accuracy by unit, why you miss questions, and achievements. Saved on this device."]]});
