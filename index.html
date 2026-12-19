@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TEAS Study Hub · ItsDrDan</title>
 <meta name="description" content="Free ATI TEAS 7 study hub for future nurses: original practice questions for Reading, Math, Science and English, a Daily 5, a study plan, and Central Valley nursing program requirements.">
 <link rel="icon" href="assets/icon_hub_32.png">
@@ -178,7 +178,7 @@ details.rev>summary{list-style:none;cursor:pointer}details.rev>summary::-webkit-
 .steps summary{list-style:none;cursor:pointer;display:inline-flex}.steps summary::-webkit-details-marker{display:none}.steps ol{margin-top:12px}
 .flash{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;width:100%;min-height:260px;background:#fff;border:2px solid var(--sc,#0f8b8d);border-radius:24px;box-shadow:0 6px 0 var(--sc,#0f8b8d);padding:26px;font:inherit;cursor:pointer;text-align:center;color:var(--ink)}
 .flash.back{background:var(--sbg,#dff5f4)}
-.flash .fcimg{display:block;max-width:100%;max-height:48vh;height:auto;border-radius:12px;background:#fff}
+.flash .fcimg{display:block;max-width:100%;max-height:48vh;max-height:48dvh;height:auto;border-radius:12px;background:#fff}
 .flash .txt.fcq{font-size:clamp(18px,2.6vw,24px)}
 .lfig{margin:10px 0 18px}.lfig img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid #e1e8ec;background:#fff}.lfig figcaption{margin-top:6px}.lfig figcaption .mini{display:block}
 .flash .side{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -314,6 +314,21 @@ footer .sitemap a{display:block;padding:2px 0;font-size:14.5px}
 @media(max-width:700px){footer .sitemap{grid-template-columns:1fr 1fr}}
 </style>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
+<style id="dd-safe-area">/* iPhone notch and home bar (viewport-fit=cover) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg,#f4f9f9)}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.top{padding-top:env(safe-area-inset-top);margin-left:calc(-1*env(safe-area-inset-left));margin-right:calc(-1*env(safe-area-inset-right));padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+footer{padding-bottom:env(safe-area-inset-bottom)}
+#menu .panel{padding-right:calc(18px + env(safe-area-inset-right));padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.rphub{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:12px 0 0;padding:10px 14px;border:1.5px dashed var(--line2);border-radius:14px;background:#f7fcfc;font-size:15px}
+.rphub[hidden]{display:none}.rphub b{font-weight:800}.rphub a{margin-left:auto;font-weight:800;color:var(--accent-d)}
+/* phone turned sideways (short screen): the top bar scrolls away instead of covering a third of the screen */
+@media (orientation:landscape) and (max-height:500px){
+  .top{position:static}
+  .top .wrap{height:auto;min-height:52px;padding-top:4px;padding-bottom:4px}
+  .flash .fcimg{max-height:56vh;max-height:56dvh}
+}
+</style>
 </head>
 <body>
 <header class="top">
@@ -388,6 +403,7 @@ footer .sitemap a{display:block;padding:2px 0;font-size:14.5px}
 </footer>
 
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
+<script src="https://itsdrdan.github.io/games/brand/replay.v1.js" onerror="var s=document.createElement('script');s.src='../games/brand/replay.v1.js';document.head.appendChild(s)"></script><!-- shared replay: 📅 day streak + misses back on later days, same record as Scrub In (ddReplay.teas) -->
 <script>
 "use strict";
 const HUB={"counts":{"rd":[38,55,43,52,51,43,40,75,56,68],"ma":[34,35,45,36,41,37,49,44,35,45],"sc":[42,44,38,37,54,57,39,38,49,37,38,36,33,36,42,52,68,101,29],"en":[33,37,36,34,34,34,46,42]},"passages":61,"total":2088,"secCount":{"rd":521,"ma":401,"sc":870,"en":296}};
@@ -489,7 +505,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu();});
 
 /* ---------------- Home ---------------- */
 function home(){
-  setNav("home");
+  setNav("home"); setTimeout(renderHubRP);
   const st=stats(), str=streakNow(), dd=dailyState().days[today()];
   app.innerHTML=`
   <div class="hero"><div class="wrap">
@@ -556,6 +572,7 @@ function home(){
         <a class="tool" href="${practice({mode:"missed"})}"><span class="tm">Spaced review</span><b>My missed questions</b><span>Misses come back the same day, then after 3 and 7 days until they stick.</span><span class="ct">${missCount(st)}</span></a>
         <a class="tool" href="${practice({mode:"passage"})}"><span class="tm">Reading &amp; Science</span><b>Passages &amp; data sets</b><span>Several questions on one passage, chart or experiment, like the real test.</span><span class="ct">Read a passage →</span></a>
       </div>
+      <p class="rphub" id="rpHub" hidden></p>
     </section>
     <section class="blk">
       <h3 class="dd-group"><i>3</i>Test yourself<small>real TEAS timing</small></h3>
@@ -705,7 +722,16 @@ function pickDaily(pool,day){
 }
 function shuffle(a,rnd=Math.random){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function qver(q){ let h=2166136261>>>0; const s=String(q.q)+"|"+(q.o||[]).join("|"); for(const ch of s){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619)>>>0; } return h.toString(36); }
+/* 📅 day streak + 🔁 misses back on later days: shared games/brand/replay.v1.js, the same record as Scrub In (ddReplay.teas).
+   The Daily 5 and lesson checks count toward the streak and save misses; Scrub In's 🔁 Review my misses brings them back. */
+let RPI=null;
+function rp(){ if(!RPI&&window.ddReplay) RPI=ddReplay.create({id:"teas",onChange:()=>renderHubRP()}); return RPI; }
+function renderHubRP(){ const el=$("#rpHub"); if(!el) return; const R=rp(); el.hidden=!R; if(!R) return;
+  const c=R.counts(), wait=c.waiting+c.checkups;
+  el.innerHTML=`<span><b>${R.streakText()}</b></span><span>${c.due?`🔁 <b>${c.due} missed question${c.due===1?"":"s"} to review</b>`:wait?`🔁 ${wait} saved mistake${wait===1?"":"s"} · next one back ${R.waitWords(c.nextAt-Date.now())}`:"🔁 Misses come back on later days for another try."}</span>${c.due?`<a href="${practice({mode:"review"})}">Review my misses →</a>`:""}`; }
+addEventListener("ddreplay-ready",()=>renderHubRP());
 function logAnswer(q,ok,how,pick){
+  try{ const R=rp(); if(R&&q&&q.sec) R.answer(q.src==="gen"&&q.gen?"gen:"+q.gen.slice(7):q.id,ok,{skill:q.sec+":"+q.unit}); }catch(e){}
   const S=stats();
   S.ans=(S.ans||0)+1; if(ok){S.cor=(S.cor||0)+1;S.xp=(S.xp||0)+10;S.streak=(S.streak||0)+1;S.best=Math.max(S.best||0,S.streak);} else S.streak=0;
   const c=S.sec[q.sec]||(S.sec[q.sec]={a:0,c:0}); c.a++; if(ok)c.c++;
@@ -1139,7 +1165,7 @@ function report(){
   wireBackup();
 }
 
-const BKEYS=["scrubin_v1","teashub_daily_v1","teashub_plan_v1","teashub_cards_v1","teashub_testday_v1","scrubin_run_v1"];
+const BKEYS=["scrubin_v1","teashub_daily_v1","teashub_plan_v1","teashub_cards_v1","teashub_testday_v1","scrubin_run_v1","ddReplay.teas"];
 function wireBackup(){
   const sv=$("#bkSave"), ld=$("#bkLoad"), msg=$("#bkMsg"); if(!sv) return;
   sv.onclick=()=>{ const data={}; BKEYS.forEach(k=>{const v=LS.get(k,null); if(v!==null) data[k]=v;});
@@ -1209,6 +1235,7 @@ if(window.ddTour) ddTour.init({id:"teashub",button:"#tourSlot",
   [".hero .dd-tips","<b>More tips</b>: where to start, the Daily 5, search, and how to save your progress."],
   ["#toolsRow","<b>1 Learn</b>. Study tools: 3-minute <b>lessons</b>, <b>flashcards</b>, a printable <b>Must-Know Sheet</b>, a <b>Spanish glossary</b> and a test-day checklist."],
   ["#practiceRow","<b>2 Practice</b> happens in <b>Scrub In</b>, the practice app: Quick Drill, your missed questions, and passages."],
+  ["#rpHub","📅 Your <b>day streak</b>, and how many missed questions are back for review today. Tap <b>Review my misses</b> when some are due."],
   ["#testRow","<b>3 Test yourself</b> under real TEAS timing: a Timed Set, the Mini Practice Test and the Full Practice Test."],
   ["#progCard","<b>Your progress</b>: your scores and weakest units show up here once you answer a few questions. Saved on this device."],
   [".hero .ctarow .btn","That's the tour. When you're ready, start here. (Replay it any time with 🧭 Tour.)"]]});

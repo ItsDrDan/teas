@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="assets/icon_game_32.png">
 <link rel="apple-touch-icon" href="assets/icon_game_180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -144,10 +144,10 @@ table.data.left td{text-align:left}
 .qfig svg{max-width:100%;height:auto;display:inline-block}
 /* passage */
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.passage{background:#fffdf8;border:1px solid #f1e6cf;border-radius:14px;padding:14px 16px;max-height:70vh;overflow:auto;font-size:16px}
+.passage{background:#fffdf8;border:1px solid #f1e6cf;border-radius:14px;padding:14px 16px;max-height:70vh;max-height:70dvh;overflow:auto;font-size:16px}
 .passage h3{font-size:19px;margin-bottom:6px}
 .passage p{margin:8px 0}
-@media (max-width:760px){.pgrid{grid-template-columns:1fr}.passage{max-height:46vh}.passage.full{max-height:none}}
+@media (max-width:760px){.pgrid{grid-template-columns:1fr}.passage{max-height:46vh;max-height:46dvh}.passage.full{max-height:none}}
 .pfull{display:none;margin:4px 0 8px}
 @media (max-width:760px){.pfull{display:inline-block}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
@@ -211,7 +211,7 @@ table.data.left td{text-align:left}
 .sheet h4{font-family:Fredoka,sans-serif;font-weight:600;margin:0 0 4px;color:var(--teal-d)}
 .lvl{display:inline-block;font-weight:800;border-radius:999px;padding:4px 12px;background:var(--teal-bg);color:var(--teal-d)}
 footer{font-size:13px;color:var(--muted);text-align:center;padding:10px 16px 80px}
-.dg svg{max-width:100%;height:auto;max-height:62vh}
+.dg svg{max-width:100%;height:auto;max-height:62vh;max-height:62dvh}
 .dg figcaption{margin-top:4px}
 .dg .swipe{display:none}
 .dgzoom{float:right;margin:0 0 4px 8px;font:inherit;font-size:13px;font-weight:800;color:var(--teal-d,#0b6e70);background:#e8f6f6;border:1.5px solid #9fd6d6;border-radius:999px;padding:4px 12px;cursor:pointer}
@@ -219,8 +219,8 @@ footer{font-size:13px;color:var(--muted);text-align:center;padding:10px 16px 80p
 #dgfs{position:fixed;inset:0;z-index:10000;background:rgba(20,24,38,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;touch-action:pinch-zoom}
 #dgfs .fsbar{display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%;max-width:1400px;margin-bottom:8px;color:#fff;font-weight:700;font-size:14px}
 #dgfs .fsclose{white-space:nowrap;flex:none;font:inherit;font-size:16px;font-weight:800;background:#fff;color:#222;border:0;border-radius:999px;padding:8px 18px;cursor:pointer}
-#dgfs .qfig{background:#fff;border-radius:14px;margin:0;padding:8px;max-width:1400px;width:100%;max-height:calc(100vh - 80px);overflow:auto}
-#dgfs .qfig svg{width:100%!important;max-width:none!important;min-width:0!important;max-height:calc(100vh - 130px);height:auto}
+#dgfs .qfig{background:#fff;border-radius:14px;margin:0;padding:8px;max-width:1400px;width:100%;max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overflow:auto}
+#dgfs .qfig svg{width:100%!important;max-width:none!important;min-width:0!important;max-height:calc(100vh - 130px);max-height:calc(100dvh - 130px);height:auto}
 .qfig:not(.dg)>figcaption{overflow:hidden}
 #dgfs .qfig .dgzoom,#dgfs .qfig .swipe{display:none}
 @media(max-width:560px) and (orientation:portrait){#dgfs .fsbar span{font-size:12px}}
@@ -283,6 +283,45 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
 .calc .keys button.fn{background:#f5f7fa;font-size:16px}
 .calcico{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-weight:800;color:var(--ma);font-size:14px;cursor:pointer}
 .calcico:hover{background:var(--ma-bg)}
+/* 📅 day streak + 🔁 spaced review (shared games/brand/replay.v1.js) */
+.rpbox{margin-top:12px;padding:10px 14px;border:1.5px dashed var(--line2);border-radius:14px;background:#f7fcfc}
+.rpbox[hidden]{display:none}
+.rprow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.rpstreak{font-weight:800}.rpstreak small{font-weight:600;color:var(--muted)}
+.rprow .dd-btn-quiet{margin-left:auto}
+.rpsk summary{cursor:pointer;font-weight:800;color:var(--teal-d);padding:6px 0;min-height:40px}
+.rpnote{margin:8px 0 0;font-weight:700}
+</style>
+<style id="dd-safe-area">/* iPhone notch and home bar (viewport-fit=cover) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg,#f6fbfb)}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+footer{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+.calcbtn{right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom))}
+.toast{bottom:calc(20px + env(safe-area-inset-bottom))}
+#dgfs{padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+/* phone turned sideways (short screen): less padding, question beside its answers, nothing wider than the screen */
+@media (orientation:landscape) and (max-height:500px){
+  body{font-size:16px}
+  .wrap{padding:8px 12px}
+  .card{padding:12px 14px;margin-bottom:10px}
+  .logo,.logo img{width:46px;height:46px}.logo .emo{font-size:38px}
+  header.top h1{font-size:23px}
+  .dd-steps{display:none}
+  .modes{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+  .mode{min-height:0;padding:10px 12px}.mode .ic,.mode .ic img{width:34px;height:34px;margin-bottom:4px}
+  .stem{font-size:17px;margin:4px 0 10px}
+  .opts{gap:8px}
+  .passage{max-height:58vh;max-height:58dvh}
+  #stage:has(> .stem + .item){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:16px;align-items:start}
+  #stage:has(> .stem + .item) > *{grid-column:1/-1;min-width:0}
+  #stage:has(> .stem + .item) > .stem{grid-column:1}
+  #stage:has(> .stem + .item) > .item{grid-column:2}
+  #stage:has(> .item .dg) > .stem,#stage:has(> .item .dg) > .item{grid-column:1/-1}
+  .actions{margin-top:10px}
+  .fb .masc{width:64px}
+  .dg svg{max-height:80vh;max-height:80dvh}
+  .calc{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto}
+}
 </style>
 </head>
 <body>
@@ -298,7 +337,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
     <a class="hublink" href="./">← TEAS Study Hub</a>
   </header>
   <ol class="dd-steps" aria-label="How to practice"><li><i>1</i><span>Pick a <b>section</b></span></li><li><i>2</i><span>Pick a <b>mode</b></span></li><li><i>3</i><span>Answer, then read the steps</span></li></ol>
-  <div class="dd-help"><div id="tourSlot"></div><details class="dd-tips"><summary>More tips</summary><ul><li>New here? Start with the <b>Diagnostic</b>: it shows which units to review first and builds your study plan.</li><li>Modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b> under real TEAS timing.</li><li>Want one topic? Open <b>Choose unit and level</b> under the modes.</li><li><b>Skip ↻</b> gives you a different question. After you check, <b>Next question →</b> is right under the explanation.</li><li>🔊 <b>Listen</b> reads a question aloud, and the 🧮 <b>Calculator</b> works like the one on test day.</li><li>Every question you miss goes to <b>My Missed Questions</b> for spaced review.</li></ul></details></div>
+  <div class="dd-help"><div id="tourSlot"></div><details class="dd-tips"><summary>More tips</summary><ul><li>New here? Start with the <b>Diagnostic</b>: it shows which units to review first and builds your study plan.</li><li>Modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b> under real TEAS timing.</li><li>Want one topic? Open <b>Choose unit and level</b> under the modes.</li><li><b>Skip ↻</b> gives you a different question. After you check, <b>Next question →</b> is right under the explanation.</li><li>🔊 <b>Listen</b> reads a question aloud, and the 🧮 <b>Calculator</b> works like the one on test day.</li><li>Every question you miss goes to <b>My Missed Questions</b> for spaced review. Misses also come back on later days in <b>🔁 Review my misses</b>, next to your 📅 day streak.</li></ul></details></div>
 </div>
 
 <div class="card hidden" id="resume" role="status"></div>
@@ -310,6 +349,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
     <button data-sec="sc"><span class="si" data-art="sec_sc|🫀"></span>Science</button>
     <button data-sec="en"><span class="si" data-art="sec_en|✏️"></span>English</button>
   </div>
+  <div class="rpbox" id="rpBox" hidden></div>
   <div class="modes" id="modes">
     <h3 class="dd-group"><i>1</i>Learn</h3>
     <button class="mode" data-mode="sheet"><div class="ic" data-art="m_must_know|📋"></div><b>Must-Know Sheet</b><span>Conversions, formulas, word parts, grammar rules.</span></button>
@@ -369,6 +409,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.dg.tx [data-hs]:focu
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 <script src="data/gen.js?v=2"></script>
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
+<script src="https://itsdrdan.github.io/games/brand/replay.v1.js" onerror="var s=document.createElement('script');s.src='../games/brand/replay.v1.js';document.head.appendChild(s)"></script><!-- shared replay: 📅 day streak, missed questions back on later days, skill bars (never edited; a change is a new version) -->
 <script src="data/bank.js?v=60fb9fb881"></script>
 <script>
 "use strict";
@@ -392,7 +433,7 @@ const SEC = {
 };
 const ORDER=["rd","ma","sc","en"];
 const LV={E:"Easy",M:"Medium",H:"Hard"};
-const MODEN={diag:"Diagnostic",drill:"Quick Drill",missed:"Missed deck",passage:"Passage & Data Sets",timed:"Timed Set",mini:"Mini Practice Test",full:"Full Practice Test"};
+const MODEN={review:"Review my misses",diag:"Diagnostic",drill:"Quick Drill",missed:"Missed deck",passage:"Passage & Data Sets",timed:"Timed Set",mini:"Mini Practice Test",full:"Full Practice Test"};
 const PACE={rd:55*60/45, ma:57*60/38, sc:60*60/50, en:60};
 /* ♿ extended time (equity audit 2026-12-15): Timed Set and the Mini/Full practice tests can run at 1.5× or 2× real pace,
    so students with approved testing accommodations practice at their own time limit. Kept on this device in dd-time-x
@@ -449,7 +490,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 
 const params=new URLSearchParams(location.search);
 let sec=(params.get("section")||"all").toLowerCase(); if(!(sec in SEC)&&sec!=="all") sec="all";
-let mode=["drill","missed","passage","timed","mini","full","sheet","diag"].includes(params.get("mode"))?params.get("mode"):"drill";
+let mode=["drill","review","missed","passage","timed","mini","full","sheet","diag"].includes(params.get("mode"))?params.get("mode"):"drill";
 let fUnit="any", levelsOn=new Set(Object.keys(LV));
 {const un=+params.get("unit"); if(sec!=="all"&&un>=1&&un<=SEC[sec].u.length) fUnit=String(un); if(sec==="ma"&&params.get("unit")==="gen"&&window.TEASGEN) fUnit="gen";}
 
@@ -502,6 +543,7 @@ function record(q,ok,how,v){
   const pick=q.type==="mc"&&v&&Number.isInteger(v.resp)?v.resp:"";
   try{ if(window.ddTrack) ddTrack({game:"teas",course:"TEAS",mode:how||MODEN[mode]||mode,topic:SEC[q.sec].n+": "+SEC[q.sec].u[q.unit-1],correct:!!ok,tries:q.type||"",slip,item:gen?q.gen:q.id,ver:gen?"s"+q.seed:qver(q),pick,key:q.type==="mc"?q.a:""}); }catch(e){}
   if(!gen) logAns(q,ok,pick);
+  rpLast=rpRecord(q,ok,slip);
   S.ans++; if(ok){S.cor++;S.streak++;S.xp+=10+Math.min(S.streak,10);S.best=Math.max(S.best,S.streak);}else{S.streak=0;S.xp+=2;}
   const c=S.sec[q.sec]||(S.sec[q.sec]={a:0,c:0}); c.a++; if(ok)c.c++;
   const k=q.sec+":"+q.unit; const u=S.units[k]||(S.units[k]={a:0,c:0}); u.a++; if(ok)u.c++; u.r=((u.r||"")+(ok?1:0)).slice(-12);
@@ -519,7 +561,7 @@ function evid(c){ const r=c.r||"", n=r.length, rc=n?r.split("1").length-1:0;
   if(c.a<5) return {t:"limited evidence so far",lvl:0};
   if(n>=5){ const p=rc/n; return p>=.8?{t:`strong recent results (${rc} of last ${n})`,lvl:3,p}:p<.6?{t:`more practice recommended (${rc} of last ${n})`,lvl:1,p}:{t:`getting there (${rc} of last ${n})`,lvl:2,p}; }
   const p=c.c/c.a; return p>=.8?{t:"strong so far",lvl:3,p}:p<.6?{t:"more practice recommended",lvl:1,p}:{t:"getting there",lvl:2,p}; }
-function renderProgress(){ { const ds=$("#diagStart"); if(ds) ds.hidden=!!S.ans; }   // "Start here" only for a brand-new student
+function renderProgress(){ renderRP(); { const ds=$("#diagStart"); if(ds) ds.hidden=!!S.ans; }   // "Start here" only for a brand-new student
   const into=S.xp%150; $("#xpFill").style.width=(into/150*100)+"%";
   $("#xpText").textContent="Level "+(Math.floor(S.xp/150)+1)+" · "+S.xp+" XP · "+(150-into)+" XP to next level";
   $("#sAns").textContent=S.ans; $("#sPct").textContent=S.ans?Math.round(S.cor/S.ans*100)+"%":"–";
@@ -547,10 +589,10 @@ document.querySelectorAll("#secSeg button").forEach(b=>{
   b.classList.toggle("on",b.dataset.sec===sec);
   b.onclick=()=>{sec=b.dataset.sec;fUnit="any";document.querySelectorAll("#secSeg button").forEach(x=>x.classList.toggle("on",x===b));renderFilters();start();};});
 document.querySelectorAll("#modes .mode").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;syncModes();start();showTop(landing());});
-function syncModes(){const ds=$("#diagStart"); if(ds) ds.hidden=!!S.ans;document.querySelectorAll("#modes .mode").forEach(x=>x.classList.toggle("on",x.dataset.mode===mode));$("#topicBox").classList.toggle("hidden",["sheet","mini","full","passage","missed","diag"].includes(mode));}
+function syncModes(){const ds=$("#diagStart"); if(ds) ds.hidden=!!S.ans;document.querySelectorAll("#modes .mode").forEach(x=>x.classList.toggle("on",x.dataset.mode===mode));$("#topicBox").classList.toggle("hidden",["sheet","mini","full","passage","missed","diag","review"].includes(mode));}
 $("#logMiss").onchange=renderLog;
 let resetArmed=false;
-$("#resetBtn").onclick=()=>{ if(!resetArmed){resetArmed=true;$("#resetBtn").textContent="Tap again to confirm reset";setTimeout(()=>{resetArmed=false;$("#resetBtn").textContent="Reset my progress";},4000);return;} resetArmed=false;$("#resetBtn").textContent="Reset my progress";S=fresh();save();if(!(T&&!T.done))clearRun();if(typeof renderResume==="function")renderResume();renderProgress();toast("Progress reset, including any saved test you hadn't finished.");};
+$("#resetBtn").onclick=()=>{ if(!resetArmed){resetArmed=true;$("#resetBtn").textContent="Tap again to confirm reset";setTimeout(()=>{resetArmed=false;$("#resetBtn").textContent="Reset my progress";},4000);return;} resetArmed=false;$("#resetBtn").textContent="Reset my progress";S=fresh();save();{const R=rp();if(R)R.reset();}if(!(T&&!T.done))clearRun();if(typeof renderResume==="function")renderResume();renderProgress();toast("Progress reset, including any saved test you hadn't finished.");};
 
 /* ---------- Calculator: a copy of the basic on-screen TEAS calculator ----------
    ATI lists these keys: numbers, + − × ÷, percent, square root, decimal, backspace, m+, m−, mrc, mc, equals, Close.
@@ -807,6 +849,51 @@ function lowerNext(f){ const c=$("#chk"); if(!c||f.querySelector(".fbnext")) ret
 function showFb(){ const f=$("#fb"); if(!f||!f.firstElementChild) return; lowerNext(f); if(window.ddView){ ddView.reveal(f,{keep:stage.querySelector(".stem")||stage}); return; }
   requestAnimationFrame(()=>{ const r=f.getBoundingClientRect(); const act=f.previousElementSibling&&f.previousElementSibling.classList.contains("actions")?f.previousElementSibling:f;
     if(embedded()||r.top>innerHeight*0.55||r.bottom>innerHeight) jumpTo(act); }); }
+/* ---------- 📅 Day streak + 🔁 spaced review (shared games/brand/replay.v1.js, ddReplay, storage ddReplay.teas) ----------
+   Every first answer anywhere in Scrub In (and the hub's Daily 5) is recorded. A miss comes back after 18 hours, then 3 days
+   (2 right answers on their review days fix it), then one 7-day check-up; a miss at any point starts it over.
+   Keys: a bank question by its ID; a 🔢 new-numbers question by its template ("gen:<kind>"), so it comes back with new numbers.
+   The second time back a bank question is a related question from the same unit (same idea as the missed-deck reviews).
+   Misses come back in 🔁 Review my misses (mode "review") and, one at a time, mixed into Quick Drill every 5th question.
+   Timed sets, the Diagnostic and the practice tests record misses but never get review questions mixed in.
+   🎯 Skill bars are the TEAS units (last 10 first tries each). The page still works if the file never loads. */
+const RP_ORDER=ORDER.flatMap(s=>SEC[s].u.map((_,i)=>s+":"+(i+1)));
+const rpUnit=k=>{ const [s,u]=String(k).split(":"); return SEC[s]&&SEC[s].u[u-1]?{s,u:+u,name:SEC[s].u[u-1]}:null; };
+let RPI=null, rpLast=null, drillRP=null; const rpMixed=new Set();
+function rp(){ if(!RPI&&window.ddReplay) RPI=ddReplay.create({id:"teas",skills:k=>{ const x=rpUnit(k); return x?{label:SEC[x.s].n+": "+x.name,can:"answer "+SEC[x.s].n+" questions on "+x.name}:{label:k}; },onChange:()=>renderRP()}); return RPI; }
+const rpKey=q=>q._rp||(q.src==="gen"&&q.gen?"gen:"+q.gen.slice(7):(q._card||q.id));
+function rpRecord(q,ok,slip){ const R=rp(); if(!R||!q) return null; return R.answer(rpKey(q),ok,{skill:q.sec+":"+q.unit,slip:ok?"":(slip||"")}); }
+/* a saved key → a question to show: the same bank question the first time back, a related one after that; new numbers for 🔢 kinds */
+function rpBuild(it){ const k=it.key;
+  if(k.indexOf("gen:")===0){ const kind=k.slice(4); if(!GEN||!GEN.T||!GEN.T[kind]) return null; const g=genQ(kind); if(!g) return null; return Object.assign(g,{_rp:k,_rpi:it}); }
+  const q=findQ(k); if(!q) return null;
+  const base=it.rights>=1?variantOf(q,[]):q, out=Object.assign({},base,{_rp:k,_rpi:it,_rel:base.id!==q.id}); delete out._card; return out; }
+function rpNoteHTML(q,r){ if(!q._rp||!r) return "";
+  const t=r.saved?"🔁 Not yet. It comes back tomorrow for another try.":r.checkup?"🔁 Check-up passed: this one is fixed for good.":r.fixed?"🔁 Fixed! You got it right on two review days. One last check-up in a week.":r.step?"🔁 Right! It comes back once more in 3 days, as a related question.":"";
+  return t?`<p class="rpnote">${t}</p>`:""; }
+function renderRP(){ const el=$("#rpBox"); if(!el) return; const R=rp(); el.hidden=!R; if(!R) return;
+  const c=R.counts(), st=R.streak(), tried=RP_ORDER.filter(k=>R.skill(k).n), wait=c.waiting+c.checkups;
+  el.innerHTML=`<div class="rprow"><span class="rpstreak">${esc(R.streakText())}${st.best>1?` <small>(best ${st.best} days)</small>`:""}</span>${c.due?`<span><b>🔁 ${c.due} missed question${c.due===1?"":"s"} to review</b></span><button type="button" class="dd-btn-quiet" id="rpGo">🔁 Review my misses</button>`:`<span class="mini">${wait?`🔁 ${wait} saved mistake${wait===1?"":"s"} · the next one comes back ${R.waitWords(c.nextAt-Date.now())}.`:"🔁 Questions you miss come back on later days for another try."}</span>`}</div>${tried.length?`<details class="rpsk"${rpRender.open?" open":""}><summary>🎯 Skill bars by unit (${tried.length})</summary>${R.skillsHTML(tried)}</details>`:""}`;
+  const b=$("#rpGo"); if(b) b.onclick=()=>{ mode="review"; start(); showTop(); };
+  const d=el.querySelector(".rpsk"); if(d) d.addEventListener("toggle",()=>{rpRender.open=d.open;}); }
+const rpRender={open:false};
+addEventListener("ddreplay-ready",()=>{ renderRP(); });
+function startReview(){ calcShow(false); drillMissed=null; drillGen=false; drillNew=0;
+  const R=rp(); if(!R){ stage.innerHTML=`<h2 style="font-size:22px">🔁 Review my misses</h2><p>The review tool didn't load. Check your connection, then reload this page.</p><div class="actions"><button class="dd-btn" onclick="mode='drill';start()">Start a Quick Drill</button></div>`; return; }
+  const list=[]; R.due().forEach(it=>{ const q=rpBuild(it); if(q) list.push(q); else R.forget(it.key); });
+  if(!list.length){ const c=R.counts(), wait=c.waiting+c.checkups;
+    stage.innerHTML=`<h2 style="font-size:22px">🔁 Nothing to review right now ✔</h2><p>${wait?`You have ${wait} saved mistake${wait===1?"":"s"}. The next one comes back ${R.waitWords(c.nextAt-Date.now())}. Waiting a day before trying again is what makes it stick.`:"When you miss a question anywhere in Scrub In, it comes back here on a later day (about 18 hours later, then 3 days, then a last check-up a week after that)."}</p><p class="mini">${esc(R.streakText())}</p><div class="actions"><button class="dd-btn" id="rpDrill">Do a Quick Drill</button></div>`;
+    $("#rpDrill").onclick=()=>{ mode="drill"; start(); }; return; }
+  drillQ=list; drillI=0; drillRP={n:list.length}; R.roundStart("review"); showDrill(); }
+function rpReviewDone(){ const R=rp(), r=R?R.roundResult():null; drillRP=null; calcShow(false);
+  stage.innerHTML=`<h2 style="font-size:22px">🔁 Review done</h2>${r&&r.n?`<p><b>${r.ok} of ${r.n}</b> right on the first try.</p>`:""}${R?R.summaryHTML():""}<p class="mini">${R?esc(R.streakText()):""}</p><div class="actions"><button class="dd-btn" id="rpNext">Keep practicing: Quick Drill</button></div>`;
+  $("#rpNext").onclick=()=>{ mode="drill"; start(); showTop(); }; renderRP(); }
+/* Quick Drill: every 5th question, one due review question from this section (and unit, if one is picked) */
+function rpMixIn(){ const R=rp(); if(!R||drillMissed||drillRP||drillGen||mode!=="drill") return;
+  if(!(drillI>0&&drillI%5===0&&drillQ[drillI]&&!drillQ[drillI]._rp)) return;
+  const it=R.nextDue(x=>{ if(rpMixed.has(x.key)) return false; const u=rpUnit(x.skill); if(!u) return false; return (sec==="all"||u.s===sec)&&(fUnit==="any"||fUnit==="gen"||u.u===+fUnit); });
+  if(!it) return; rpMixed.add(it.key); const q=rpBuild(it); if(!q){ R.forget(it.key); return; } q._mix=1; drillQ.splice(drillI,0,q); }
+
 /* ---------- Drill ---------- */
 let drillQ=[],drillI=0,drillNew=0,drillGen=false;
 function startMissed(){
@@ -844,13 +931,15 @@ function startDrill(){
   showDrill();
 }
 function showDrill(){
+  if(drillI>=drillQ.length&&drillRP){ rpReviewDone(); return; }
+  rpMixIn();
   if(drillI>=drillQ.length){ if(drillMissed){renderMissTxt();stage.innerHTML=`<h2 style="font-size:22px">Missed deck done for now ✔</h2><p>${Object.keys(S.miss).length?`${missDue().length} still due today, ${Object.keys(S.miss).length} in the deck. Each one comes back on its next review day.`:"Your missed deck is empty. Nice work!"}</p><div class="actions"><button class="btn main" onclick="start()">Go again</button></div>`;return;} if(drillGen){drillQ=drillQ.concat(genBatch());} else {drillQ=shuffle(pool());drillI=0;toast("You've seen every question here. Reshuffled!");}}
   if(!drillMissed&&drillNew&&drillI===drillNew&&drillI<drillQ.length){ toast("That's every new question here. Now reviewing ones you've done."); drillNew=0; }
   const q=drillQ[drillI], v=newView(q); calcFor(q);
   const pas=q._p?`<details style="margin-bottom:10px" open><summary style="cursor:pointer;font-weight:800;color:var(--teal-d)">Passage: ${q._p.title}</summary><div class="passage ${passFull?"full":""}" tabindex="0">${q._p.text}</div>${pfullBtn()}</details>`:"";
   const cid=q._card||q.id, card=drillMissed&&S.miss[cid];
-  const mb=card?` <span class="tag" style="background:#fff4cc;color:#7a5a00">${drillMissed.early?"Early practice":`Review ${card.b+1} of 3${q._card?" · a related question":""}`}</span>`:"";
-  stage.innerHTML=`<div class="qhead"><span>${tagFor(q)}${mb}</span><span class="qmeta">${drillMissed?"Missed deck · ":""}${drillGen?`Question ${drillI+1}`:`Question ${drillI+1} of ${drillQ.length}`} ${SAYBTN} ${CALCBTN}</span></div>
+  const mb=card?` <span class="tag" style="background:#fff4cc;color:#7a5a00">${drillMissed.early?"Early practice":`Review ${card.b+1} of 3${q._card?" · a related question":""}`}</span>`:q._rp?` <span class="tag" style="background:#fff4cc;color:#7a5a00">🔁 ${q._rpi&&q._rpi.checkup?"Check-up":"Review"}${q._rel?" · a related question":q.src==="gen"?" · new numbers":" · you missed this one"}</span>`:"";
+  stage.innerHTML=`<div class="qhead"><span>${tagFor(q)}${mb}</span><span class="qmeta">${drillMissed?"Missed deck · ":drillRP?"🔁 Review · ":""}${drillGen&&!drillRP?`Question ${drillI+1}`:`Question ${drillI+1} of ${drillQ.length}`} ${SAYBTN} ${CALCBTN}</span></div>
   ${pas}${itemHTML(v)}<div class="actions"><button class="dd-btn" id="chk" disabled>Check answer</button><button class="dd-btn-quiet" id="skip">Skip ↻</button></div><div id="fb" aria-live="polite"></div>`;
   let done=false;
   wireSay(stage,v); wireItem(stage,v,()=>{if(!done)$("#chk").disabled=!answered(v);});
@@ -862,7 +951,7 @@ function showDrill(){
     const note=!drillMissed?"":!ok?`${q._card?"This was a related question, so the original goes back to the start. ":""}It stays in your deck and comes back tomorrow.`
       :!wasDue?"Right! Early practice doesn't change the schedule, so it still comes back on its review day."
       :after?`Nice. It comes back in ${when(GAPS[after.b])}${after.b>=1?", as a related question":""}.`:"Mastered! You got it right three times, spaced out, so it's out of your missed deck.";
-    $("#fb").innerHTML=feedbackHTML(v,ok)+(note?`<p class="mini">${note}</p>`:""); $("#chk").textContent="Next question →"; $("#chk").disabled=false; $("#chk").hidden=true;   // one filled button: Next question → shows under the explanation (lowerNext)
+    $("#fb").innerHTML=feedbackHTML(v,ok)+(note?`<p class="mini">${note}</p>`:"")+rpNoteHTML(q,rpLast); $("#chk").textContent="Next question →"; $("#chk").disabled=false; $("#chk").hidden=true;   // one filled button: Next question → shows under the explanation (lowerNext)
     const sk=$("#skip"), gk=q.src==="gen"?q.gen.slice(7):ok&&!drillMissed&&q.sec==="ma"?shuffle(genKeys(q.unit))[0]:null;
     // 🔢 after a new-numbers question, or a math question answered right (a miss already offers "Try another one like this"): the same kind of calculation with new numbers, inserted as the next question
     if(gk){ const nb=document.createElement("button"); nb.className="dd-btn-quiet"; nb.id="genmore"; nb.type="button";
@@ -1194,8 +1283,8 @@ function startSheet(){
 }
 
 function renderMissTxt(){const a=Object.keys(S.miss||{}).length,d=missDue().length;$("#missTxt").textContent=a?`${d} due today · ${a} in your deck. Get each right 3 times, spaced out.`:"Missed questions come back the same day, then after 3 and 7 days, then as related questions.";}
-function start(){ if(T&&!T.done){saveRun();clearInterval(T.iv);T=null;} runLive=false; if(mode!=="mini"&&mode!=="full")TEST=null; syncModes(); renderMissTxt(); renderResume();
-  ({drill:startDrill,missed:startMissed,passage:startPassage,timed:startTimed,mini:()=>startTest("mini"),full:()=>startTest("full"),sheet:startSheet,diag:startDiag})[mode](); }
+function start(){ if(T&&!T.done){saveRun();clearInterval(T.iv);T=null;} runLive=false; drillRP=null; if(mode!=="mini"&&mode!=="full")TEST=null; syncModes(); renderMissTxt(); renderResume();
+  ({drill:startDrill,review:startReview,missed:startMissed,passage:startPassage,timed:startTimed,mini:()=>startTest("mini"),full:()=>startTest("full"),sheet:startSheet,diag:startDiag})[mode](); }
 renderFilters(); renderProgress(); start();
 // arriving from a link that already chose a mode or unit: go straight to it instead of the mode picker
 if(params.get("mode")||params.get("section")) setTimeout(()=>{ if(!embedded()) showTop(landing()); },400);
@@ -1204,6 +1293,7 @@ if(window.ddTour) ddTour.init({id:"scrubin",button:"#tourSlot",isNew:()=>!S.ans,
   auto:()=>!params.get("mode")&&!params.get("section"),steps:[
   [".dd-help .dd-tips","<b>More tips</b>: where to start, Skip, Listen, the calculator and your missed questions."],
   ["#secSeg","Pick a TEAS section to practice, or keep <b>All 4 sections</b> for a mix."],
+  ["#rpBox","📅 Your <b>day streak</b>: practice any day to keep it going. Questions you miss come back on later days: when some are due, tap <b>🔁 Review my misses</b> (a few also show up in Quick Drill). Open <b>🎯 Skill bars</b> to see each unit from your last 10 tries."],
   ["#modes","The modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b>. New here? Start with the <b>Diagnostic</b>: it shows which units to review first. <b>Quick Drill</b> explains every question; <b>Timed Set</b>, <b>Mini Practice Test</b> and <b>Full Practice Test</b> use real TEAS timing, with a ♿ 1.5× or 2× time choice for approved accommodations."],
   ["#topicBox","Want one topic? Open this to pick a unit and level."],
   ["#stage","Your question. Answer it, tap <b>Check answer</b>, then read the steps. <b>Next question →</b> is right under the explanation, and <b>Skip ↻</b> gives you a different question. 🔈 <b>Listen</b> reads it aloud, and the <b>Calculator</b> works like the one on test day."],
@@ -1218,7 +1308,7 @@ if("serviceWorker" in navigator && location.protocol==="https:") navigator.servi
     close(); fig=f; ph=document.createComment("dg"); f.replaceWith(ph);
     ov=document.createElement("div"); ov.id="dgfs"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-label","Diagram, full screen");
     const it=f.closest(".item"), live=f.classList.contains("hs")&&!(it&&it.dataset.locked), port=window.innerHeight>window.innerWidth;
-    ov.innerHTML=`<div class="fsbar"><span>${live?"Tap your answer here, then close to check it.":"Pinch to zoom in more."}${port?" Turn your phone sideways for a bigger view.":""}</span><button type="button" class="fsclose">✕ Close</button></div>`;
+    ov.innerHTML=`<div class="fsbar"><span>${live?"Tap your answer here, then close to check it.":"Pinch to zoom in more."}<span class="fsturn">${port?" Turn your phone sideways for a bigger view.":""}</span></span><button type="button" class="fsclose">✕ Close</button></div>`;
     ov.appendChild(f); document.body.appendChild(ov); document.documentElement.style.overflow="hidden";
     ov.querySelector(".fsclose").onclick=close;
     ov.addEventListener("click",e=>{ if(e.target===ov) close(); });
@@ -1227,6 +1317,9 @@ if("serviceWorker" in navigator && location.protocol==="https:") navigator.servi
   document.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); });
   window.addEventListener("hashchange",close);
   window.dgFsClose=close;
+  /* turned sideways (or back) while open: re-measure the "turn your phone" hint */
+  function remeasure(){ setTimeout(()=>{ const t=ov&&ov.querySelector(".fsturn"); if(t) t.textContent=window.innerHeight>window.innerWidth?" Turn your phone sideways for a bigger view.":""; },250); }
+  window.addEventListener("orientationchange",remeasure); window.addEventListener("resize",remeasure);
 })();
 </script>
 </body>
