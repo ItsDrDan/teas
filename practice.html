@@ -957,7 +957,7 @@ function showDrill(){
   const pas=q._p?`<details style="margin-bottom:10px" open><summary style="cursor:pointer;font-weight:800;color:var(--teal-d)">Passage: ${q._p.title}</summary><div class="passage ${passFull?"full":""}" tabindex="0">${q._p.text}</div>${pfullBtn()}</details>`:"";
   const cid=q._card||q.id, card=drillMissed&&S.miss[cid];
   const mb=card?` <span class="tag" style="background:#fff4cc;color:#7a5a00">${drillMissed.early?"Early practice":`Review ${card.b+1} of 3${q._card?" · a related question":""}`}</span>`:q._rp?` <span class="tag" style="background:#fff4cc;color:#7a5a00">🔁 ${q._rpi&&q._rpi.checkup?"Check-up":"Review"}${q._rel?" · a related question":q.src==="gen"?" · new numbers":" · you missed this one"}</span>`:"";
-  stage.innerHTML=`<div class="qhead"><span>${tagFor(q)}${mb}</span><span class="qmeta">${drillMissed?"Missed deck · ":drillRP?"🔁 Review · ":""}${drillGen&&!drillRP?`Question ${drillI+1}`:`Question ${drillI+1} of ${drillQ.length}`} ${SAYBTN} ${CALCBTN}</span></div>
+  stage.innerHTML=`<div class="qhead"><span>${tagFor(q)}${mb}</span><span class="qmeta">${drillMissed?"Missed deck · ":""}${drillGen&&!drillRP?`Question ${drillI+1}`:`Question ${drillI+1} of ${drillQ.length}`} ${SAYBTN} ${CALCBTN}</span></div>
   ${pas}${itemHTML(v)}<div class="actions"><button class="dd-btn" id="chk" disabled>Check answer</button><button class="dd-btn-quiet" id="skip">Skip ↻</button></div><div id="fb" aria-live="polite"></div>`;
   let done=false;
   wireSay(stage,v); wireItem(stage,v,()=>{if(!done)$("#chk").disabled=!answered(v);});
