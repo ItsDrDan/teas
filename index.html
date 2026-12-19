@@ -41,7 +41,9 @@ button{font:inherit}
 .brand small{font-weight:700;color:var(--accent-d);font-size:14px}
 .brand .lg{width:42px;height:42px;display:grid;place-items:center;font-size:30px}
 .brand .lg img{width:42px;height:42px}
-.tsearch{flex:1;max-width:380px;position:relative}
+.tsearch{flex:1;max-width:380px;min-width:170px;position:relative}
+/* the seven nav links leave little room: the "/ TEAS Study Hub" label goes first so the search box stays usable */
+.top .brand small{display:none}
 .tsearch input{width:100%;border:1px solid var(--line2);border-radius:999px;padding:10px 14px 10px 38px;font:inherit;font-size:15px;background:#fff}
 .tsearch svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--faint)}
 nav.links{margin-left:auto;display:flex;gap:4px}

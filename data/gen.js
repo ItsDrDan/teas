@@ -66,7 +66,9 @@
       wrong: [
         [Math.round(V * DF / h), gt(V * DF / h), "That is drops per hour. Change hours to minutes (× 60)."],
         [Math.round(V / (h * 60)), gt(V / (h * 60)), `That is mL per minute. Multiply by the drop factor (${DF} gtt/mL).`],
-        [Math.round(V / h), gt(V / h), "That is the pump rate in mL per hour, not drops per minute."]],
+        /* with 60 gtt/mL tubing, drops per minute equal mL per hour, so that wrong answer would be right: use a wrong drop factor instead */
+        DF === 60 ? [Math.round(V * 15 / (h * 60)), gt(V * 15 / (h * 60)), "That uses 15 gtt/mL, a common macrodrip factor. This tubing is microdrip: 60 gtt/mL."]
+          : [Math.round(V / h), gt(V / h), "That is the pump rate in mL per hour, not drops per minute."]],
       e: [`gtt/min = volume (mL) × drop factor ÷ time (min).`, `Time: ${h} hr × 60 = ${h * 60} min.`, `${num(V)} × ${DF} ÷ ${h * 60} = ${num(V * DF / (h * 60), 2)} → ${gt(ans)}.`],
       t: "Drip rate = mL × gtt/mL ÷ minutes. Always turn hours into minutes."
     };
