@@ -337,7 +337,7 @@ footer{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
     <a class="hublink" href="./">← TEAS Study Hub</a>
   </header>
   <ol class="dd-steps" aria-label="How to practice"><li><i>1</i><span>Pick a <b>section</b></span></li><li><i>2</i><span>Pick a <b>mode</b></span></li><li><i>3</i><span>Answer, then read the steps</span></li></ol>
-  <div class="dd-help"><div id="tourSlot"></div><details class="dd-tips"><summary>More tips</summary><ul><li>New here? Start with the <b>Diagnostic</b>: it shows which units to review first and builds your study plan.</li><li>Modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b> under real TEAS timing.</li><li>Want one topic? Open <b>Choose unit and level</b> under the modes.</li><li><b>Skip ↻</b> gives you a different question. After you check, <b>Next question →</b> is right under the explanation.</li><li>🔊 <b>Listen</b> reads a question aloud, and the 🧮 <b>Calculator</b> works like the one on test day.</li><li>Every question you miss goes to <b>My Missed Questions</b> for spaced review. Misses also come back on later days in <b>🔁 Review my misses</b>, next to your 📅 day streak.</li></ul></details></div>
+  <div class="dd-help"><div id="tourSlot"></div><details class="dd-tips"><summary>More tips</summary><ul><li>New here? Start with the <b>Diagnostic</b>: it shows which units to review first and builds your study plan.</li><li>Modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b> under real TEAS timing.</li><li>Want one topic? Open <b>Choose unit and level</b> under the modes.</li><li><b>Skip ↻</b> gives you a different question. After you check, <b>Next question →</b> is right under the explanation.</li><li>🔊 <b>Listen</b> reads a question aloud, and the 🧮 <b>Calculator</b> works like the one on test day.</li><li>Every question you miss comes back on later days in <b>🔁 Review my misses</b> (about 18 hours later, then in 3 days, then one check-up a week after that), next to your 📅 day streak.</li></ul></details></div>
 </div>
 
 <div class="card hidden" id="resume" role="status"></div>
@@ -355,7 +355,7 @@ footer{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
     <button class="mode" data-mode="sheet"><div class="ic" data-art="m_must_know|📋"></div><b>Must-Know Sheet</b><span>Conversions, formulas, word parts, grammar rules.</span></button>
     <h3 class="dd-group"><i>2</i>Practice</h3>
     <button class="mode on" data-mode="drill"><div class="ic" data-art="m_quick_drill|⚡"></div><b>Quick Drill</b><span>One question at a time, explained step by step.</span></button>
-    <button class="mode" data-mode="missed"><div class="ic" data-art="m_progress|🔁"></div><b>My Missed Questions</b><span id="missTxt">Missed questions come back the same day, then after 3 and 7 days, then as related questions.</span></button>
+    <button class="mode" data-mode="review"><div class="ic" data-art="m_progress|🔁"></div><b>🔁 Review my misses</b><span id="missTxt">Questions you miss come back on later days: about 18 hours later, then in 3 days, then a check-up a week after that.</span></button>
     <button class="mode" data-mode="passage"><div class="ic" data-art="m_passage_sets|📰"></div><b>Passage &amp; Data Sets</b><span>One passage or experiment, 4 questions on it.</span></button>
     <h3 class="dd-group"><i>3</i>Test yourself</h3>
     <button class="mode" data-mode="diag"><div class="ic" data-art="m_study_plan|🩺"></div><b>Diagnostic<span class="dd-start" id="diagStart" hidden>Start here</span></b><span>A quick screen of all 47 units. Shows where to start and builds your plan.</span></button>
@@ -433,7 +433,7 @@ const SEC = {
 };
 const ORDER=["rd","ma","sc","en"];
 const LV={E:"Easy",M:"Medium",H:"Hard"};
-const MODEN={review:"Review my misses",diag:"Diagnostic",drill:"Quick Drill",missed:"Missed deck",passage:"Passage & Data Sets",timed:"Timed Set",mini:"Mini Practice Test",full:"Full Practice Test"};
+const MODEN={review:"Review my misses",diag:"Diagnostic",drill:"Quick Drill",passage:"Passage & Data Sets",timed:"Timed Set",mini:"Mini Practice Test",full:"Full Practice Test"};
 const PACE={rd:55*60/45, ma:57*60/38, sc:60*60/50, en:60};
 /* ♿ extended time (equity audit 2026-12-15): Timed Set and the Mini/Full practice tests can run at 1.5× or 2× real pace,
    so students with approved testing accommodations practice at their own time limit. Kept on this device in dd-time-x
@@ -490,7 +490,8 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 
 const params=new URLSearchParams(location.search);
 let sec=(params.get("section")||"all").toLowerCase(); if(!(sec in SEC)&&sec!=="all") sec="all";
-let mode=["drill","review","missed","passage","timed","mini","full","sheet","diag"].includes(params.get("mode"))?params.get("mode"):"drill";
+const MODE_IN=params.get("mode")==="missed"?"review":params.get("mode");   // old "My Missed Questions" links (?mode=missed) open 🔁 Review my misses
+let mode=["drill","review","passage","timed","mini","full","sheet","diag"].includes(MODE_IN)?MODE_IN:"drill";
 let fUnit="any", levelsOn=new Set(Object.keys(LV));
 {const un=+params.get("unit"); if(sec!=="all"&&un>=1&&un<=SEC[sec].u.length) fUnit=String(un); if(sec==="ma"&&params.get("unit")==="gen"&&window.TEASGEN) fUnit="gen";}
 
@@ -506,7 +507,8 @@ const ALLQ=Q.concat(P.flatMap(p=>p.qs.map(q=>Object.assign({},q,{_p:p}))));
 function pool(){return Q.filter(q=>(sec==="all"||q.sec===sec)&&(fUnit==="any"||fUnit==="gen"||q.unit===+fUnit)&&levelsOn.has(q.lv));}
 /* ---------- New numbers every time (Math pilot, 2026-12-07) ----------
    data/gen.js makes calculation questions from a seed, so a student who wants more practice never runs out.
-   Generated questions count toward XP and unit stats, but don't go in the missed deck or "My recent answers" (their ids change every time). */
+   Generated questions count toward XP and unit stats, but not "My recent answers" (their ids change every time). A miss goes to
+   🔁 Review my misses by its template ("gen:<kind>"), so it comes back with new numbers. */
 const GEN=window.TEASGEN||null, GENQ={};
 function genQ(name){ const q=GEN&&GEN.make(name); if(q) GENQ[q.id]=q; return q; }
 function genKeys(unit){ if(!GEN) return []; const all=GEN.list(unit), on=all.filter(k=>levelsOn.has(GEN.T[k].lv)); return on.length?on:all; }
@@ -532,11 +534,12 @@ const GAPS=[1,3,7];
 function missDue(){const n=dayN();return Object.entries(S.miss||{}).filter(([id,m])=>m.due<=n).map(([id])=>id);}
 function record(q,ok,how,v){
   const slip=(!ok&&v)?slipOf(v):"";
+  // The old missed deck (S.miss) only runs when replay.v1.js didn't load; otherwise rpRecord() below keeps the one list.
   // q._card: this question stands in for a missed card (reviews 2 and 3 use a related question).
   // A miss resets the card; a right answer moves it forward only when it is due, so early practice can't skip the spacing.
   S.miss=S.miss||{}; const gen=q.src==="gen", cid=q._card||q.id, m=gen?null:S.miss[cid];
-  if(gen){}
-  else if(!ok) S.miss[cid]={b:0,due:dayN()+(mode==="missed"?1:0)};
+  if(gen||rp()){}
+  else if(!ok) S.miss[cid]={b:0,due:dayN()+(drillMissed?1:0)};
   else if(m&&m.due<=dayN()){ m.b++; if(m.b>=GAPS.length) delete S.miss[cid]; else m.due=dayN()+GAPS[m.b]; }
   // Anonymous per-question stats (see games/track.js): which question, its wording fingerprint, and for multiple choice
   // the choice picked and the key, in the bank's stored order. Lets Dr. Dan find mis-keyed or confusing questions.
@@ -589,7 +592,7 @@ document.querySelectorAll("#secSeg button").forEach(b=>{
   b.classList.toggle("on",b.dataset.sec===sec);
   b.onclick=()=>{sec=b.dataset.sec;fUnit="any";document.querySelectorAll("#secSeg button").forEach(x=>x.classList.toggle("on",x===b));renderFilters();start();};});
 document.querySelectorAll("#modes .mode").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;syncModes();start();showTop(landing());});
-function syncModes(){const ds=$("#diagStart"); if(ds) ds.hidden=!!S.ans;document.querySelectorAll("#modes .mode").forEach(x=>x.classList.toggle("on",x.dataset.mode===mode));$("#topicBox").classList.toggle("hidden",["sheet","mini","full","passage","missed","diag","review"].includes(mode));}
+function syncModes(){const ds=$("#diagStart"); if(ds) ds.hidden=!!S.ans;document.querySelectorAll("#modes .mode").forEach(x=>x.classList.toggle("on",x.dataset.mode===mode));$("#topicBox").classList.toggle("hidden",["sheet","mini","full","passage","diag","review"].includes(mode));}
 $("#logMiss").onchange=renderLog;
 let resetArmed=false;
 $("#resetBtn").onclick=()=>{ if(!resetArmed){resetArmed=true;$("#resetBtn").textContent="Tap again to confirm reset";setTimeout(()=>{resetArmed=false;$("#resetBtn").textContent="Reset my progress";},4000);return;} resetArmed=false;$("#resetBtn").textContent="Reset my progress";S=fresh();save();{const R=rp();if(R)R.reset();}if(!(T&&!T.done))clearRun();if(typeof renderResume==="function")renderResume();renderProgress();toast("Progress reset, including any saved test you hadn't finished.");};
@@ -856,11 +859,26 @@ function showFb(){ const f=$("#fb"); if(!f||!f.firstElementChild) return; lowerN
    The second time back a bank question is a related question from the same unit (same idea as the missed-deck reviews).
    Misses come back in 🔁 Review my misses (mode "review") and, one at a time, mixed into Quick Drill every 5th question.
    Timed sets, the Diagnostic and the practice tests record misses but never get review questions mixed in.
-   🎯 Skill bars are the TEAS units (last 10 first tries each). The page still works if the file never loads. */
+   🎯 Skill bars are the TEAS units (last 10 first tries each). The page still works if the file never loads.
+   One list (Dr. Dan, 2026-12-18): the older "My Missed Questions" deck (S.miss = {id: {b, due: local day number}}, same day,
+   then 3 and 7 days) moves in once, keeping each question's due date and step (b 0 → 0 rights, 1 → 1 right, 2 → the 7-day
+   check-up), then empties. A question ddReplay already has keeps its ddReplay record. If replay.v1.js can't load, misses still
+   go to S.miss and the old deck runs as 🔁 Review my misses; they move in on the next visit that has the file. */
+const RP_MAX=2000;   // the whole bank can fit (the library's default keeps 80); the hub uses the same number
 const RP_ORDER=ORDER.flatMap(s=>SEC[s].u.map((_,i)=>s+":"+(i+1)));
 const rpUnit=k=>{ const [s,u]=String(k).split(":"); return SEC[s]&&SEC[s].u[u-1]?{s,u:+u,name:SEC[s].u[u-1]}:null; };
+const rpUnitOf=x=>{ const u=rpUnit(x.skill); if(u) return u; const q=x.key.indexOf("gen:")===0?null:findQ(x.key); return q?rpUnit(q.sec+":"+q.unit):null; };   // misses moved in by the hub have no unit saved
 let RPI=null, rpLast=null, drillRP=null; const rpMixed=new Set();
-function rp(){ if(!RPI&&window.ddReplay) RPI=ddReplay.create({id:"teas",skills:k=>{ const x=rpUnit(k); return x?{label:SEC[x.s].n+": "+x.name,can:"answer "+SEC[x.s].n+" questions on "+x.name}:{label:k}; },onChange:()=>renderRP()}); return RPI; }
+function rpMigrate(){
+  const old=S.miss||{}, ids=Object.keys(old); if(!ids.length) return 0;
+  const K="ddReplay.teas", lim=Object.assign({},ddReplay.DEFAULTS,{mistakesMax:RP_MAX}), now=Date.now(), tz=new Date().getTimezoneOffset()*6e4;
+  let cur=null; try{ cur=JSON.parse(localStorage.getItem(K)||"null"); }catch(e){}
+  const have=(cur&&cur.mist)||{}, gone=(cur&&cur.gone)||{}, add={v:1,mist:{},gone:{},fixed:{},skill:{},recent:{},days:{},resetAt:0};
+  ids.forEach((id,i)=>{ if(have[id]||gone[id]) return; const r=old[id]||{}, b=Math.max(0,Math.min(2,+r.b||0)), q=findQ(id), d=+r.due;
+    add.mist[id]={k:id,s:q?q.sec+":"+q.unit:"",d:null,slip:"",r:b,c:b>=2?1:0,n:1,at:now+i,due:Number.isFinite(d)?d*864e5+tz:now,t:now+i}; });   // local midnight of the old due day
+  try{ localStorage.setItem(K,JSON.stringify(ddReplay.merge(cur,add,lim))); }catch(e){ return 0; }   // storage blocked: keep the old deck
+  S.miss={}; save(); return ids.length; }
+function rp(){ if(!RPI&&window.ddReplay){ rpMigrate(); RPI=ddReplay.create({id:"teas",mistakesMax:RP_MAX,skills:k=>{ const x=rpUnit(k); return x?{label:SEC[x.s].n+": "+x.name,can:"answer "+SEC[x.s].n+" questions on "+x.name}:{label:k}; },onChange:()=>renderRP()}); } return RPI; }
 const rpKey=q=>q._rp||(q.src==="gen"&&q.gen?"gen:"+q.gen.slice(7):(q._card||q.id));
 function rpRecord(q,ok,slip){ const R=rp(); if(!R||!q) return null; return R.answer(rpKey(q),ok,{skill:q.sec+":"+q.unit,slip:ok?"":(slip||"")}); }
 /* a saved key → a question to show: the same bank question the first time back, a related one after that; new numbers for 🔢 kinds */
@@ -871,15 +889,15 @@ function rpBuild(it){ const k=it.key;
 function rpNoteHTML(q,r){ if(!q._rp||!r) return "";
   const t=r.saved?"🔁 Not yet. It comes back tomorrow for another try.":r.checkup?"🔁 Check-up passed: this one is fixed for good.":r.fixed?"🔁 Fixed! You got it right on two review days. One last check-up in a week.":r.step?"🔁 Right! It comes back once more in 3 days, as a related question.":"";
   return t?`<p class="rpnote">${t}</p>`:""; }
-function renderRP(){ const el=$("#rpBox"); if(!el) return; const R=rp(); el.hidden=!R; if(!R) return;
+function renderRP(){ renderMissTxt(); const el=$("#rpBox"); if(!el) return; const R=rp(); el.hidden=!R; if(!R) return;
   const c=R.counts(), st=R.streak(), tried=RP_ORDER.filter(k=>R.skill(k).n), wait=c.waiting+c.checkups;
   el.innerHTML=`<div class="rprow"><span class="rpstreak">${esc(R.streakText())}${st.best>1?` <small>(best ${st.best} days)</small>`:""}</span>${c.due?`<span><b>🔁 ${c.due} missed question${c.due===1?"":"s"} to review</b></span><button type="button" class="dd-btn-quiet" id="rpGo">🔁 Review my misses</button>`:`<span class="mini">${wait?`🔁 ${wait} saved mistake${wait===1?"":"s"} · the next one comes back ${R.waitWords(c.nextAt-Date.now())}.`:"🔁 Questions you miss come back on later days for another try."}</span>`}</div>${tried.length?`<details class="rpsk"${rpRender.open?" open":""}><summary>🎯 Skill bars by unit (${tried.length})</summary>${R.skillsHTML(tried)}</details>`:""}`;
   const b=$("#rpGo"); if(b) b.onclick=()=>{ mode="review"; start(); showTop(); };
   const d=el.querySelector(".rpsk"); if(d) d.addEventListener("toggle",()=>{rpRender.open=d.open;}); }
 const rpRender={open:false};
-addEventListener("ddreplay-ready",()=>{ renderRP(); });
+addEventListener("ddreplay-ready",()=>{ renderRP(); if(mode==="review"&&!drillRP&&!(drillMissed&&drillI>0)) start(); });   // the fallback copy arrived late: the old deck has just moved in, so open the one list
 function startReview(){ calcShow(false); drillMissed=null; drillGen=false; drillNew=0;
-  const R=rp(); if(!R){ stage.innerHTML=`<h2 style="font-size:22px">🔁 Review my misses</h2><p>The review tool didn't load. Check your connection, then reload this page.</p><div class="actions"><button class="dd-btn" onclick="mode='drill';start()">Start a Quick Drill</button></div>`; return; }
+  const R=rp(); if(!R){ startMissed(); return; }   // replay.v1.js didn't load: the old deck (S.miss) still works
   const list=[]; R.due().forEach(it=>{ const q=rpBuild(it); if(q) list.push(q); else R.forget(it.key); });
   if(!list.length){ const c=R.counts(), wait=c.waiting+c.checkups;
     stage.innerHTML=`<h2 style="font-size:22px">🔁 Nothing to review right now ✔</h2><p>${wait?`You have ${wait} saved mistake${wait===1?"":"s"}. The next one comes back ${R.waitWords(c.nextAt-Date.now())}. Waiting a day before trying again is what makes it stick.`:"When you miss a question anywhere in Scrub In, it comes back here on a later day (about 18 hours later, then 3 days, then a last check-up a week after that)."}</p><p class="mini">${esc(R.streakText())}</p><div class="actions"><button class="dd-btn" id="rpDrill">Do a Quick Drill</button></div>`;
@@ -891,14 +909,14 @@ function rpReviewDone(){ const R=rp(), r=R?R.roundResult():null; drillRP=null; c
 /* Quick Drill: every 5th question, one due review question from this section (and unit, if one is picked) */
 function rpMixIn(){ const R=rp(); if(!R||drillMissed||drillRP||drillGen||mode!=="drill") return;
   if(!(drillI>0&&drillI%5===0&&drillQ[drillI]&&!drillQ[drillI]._rp)) return;
-  const it=R.nextDue(x=>{ if(rpMixed.has(x.key)) return false; const u=rpUnit(x.skill); if(!u) return false; return (sec==="all"||u.s===sec)&&(fUnit==="any"||fUnit==="gen"||u.u===+fUnit); });
+  const it=R.nextDue(x=>{ if(rpMixed.has(x.key)) return false; const u=rpUnitOf(x); if(!u) return false; return (sec==="all"||u.s===sec)&&(fUnit==="any"||fUnit==="gen"||u.u===+fUnit); });
   if(!it) return; rpMixed.add(it.key); const q=rpBuild(it); if(!q){ R.forget(it.key); return; } q._mix=1; drillQ.splice(drillI,0,q); }
 
 /* ---------- Drill ---------- */
 let drillQ=[],drillI=0,drillNew=0,drillGen=false;
 function startMissed(){
   const all=Object.keys(S.miss||{}), due=missDue();
-  if(!all.length){calcShow(false);stage.innerHTML=`<h2 style="font-size:22px">My Missed Questions</h2><p>Nothing here yet. When you miss a question anywhere in Scrub In, it lands here the same day. Get it right and it comes back after 3 days, then 7 days (a miss here starts it over, back tomorrow) until you get it right three times. The first time back is the same question; after that you get a related question on the same idea, so you can't pass on memory alone.</p><div class="actions"><button class="btn main" onclick="mode='drill';start()">Start a Quick Drill</button></div>`;return;}
+  if(!all.length){calcShow(false);stage.innerHTML=`<h2 style="font-size:22px">🔁 Review my misses</h2><p>Nothing here yet. When you miss a question anywhere in Scrub In, it lands here the same day. Get it right and it comes back after 3 days, then 7 days (a miss here starts it over, back tomorrow) until you get it right three times. The first time back is the same question; after that you get a related question on the same idea, so you can't pass on memory alone.</p><div class="actions"><button class="btn main" onclick="mode='drill';start()">Start a Quick Drill</button></div>`;return;}
   if(!due.length&&!startMissed.early){ calcShow(false);
     const next=Math.min(...all.map(id=>S.miss[id].due)), d=new Date(next*864e5+new Date().getTimezoneOffset()*6e4+432e5); // noon on that local day
     stage.innerHTML=`<h2 style="font-size:22px">Nothing due today ✔</h2><p>You have ${all.length} question${all.length>1?"s":""} in your missed deck. The next one comes back on <b>${d.toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})}</b>. Waiting a few days before trying again is what makes it stick.</p><div class="actions"><button class="btn main" id="mdrill">Do a Quick Drill instead</button><button class="btn ghost" id="mearly">Practice them early</button></div><p class="mini">Early practice is fine, but it doesn't move a question forward: only a right answer on its review day does.</p>`;
@@ -1282,7 +1300,11 @@ function startSheet(){
   <div class="actions"><button class="btn ghost" onclick="window.print()">Print this sheet</button></div>`;
 }
 
-function renderMissTxt(){const a=Object.keys(S.miss||{}).length,d=missDue().length;$("#missTxt").textContent=a?`${d} due today · ${a} in your deck. Get each right 3 times, spaced out.`:"Missed questions come back the same day, then after 3 and 7 days, then as related questions.";}
+/* the 🔁 Review my misses card: the same count as the 📅 box above it (one list, ddReplay); the old deck's count only without replay.v1.js */
+function renderMissTxt(){ const el=$("#missTxt"); if(!el) return; const R=rp();
+  if(R){ const c=R.counts(), n=c.due+c.waiting+c.checkups;
+    el.textContent=c.due?`${c.due} to review now · ${n} saved. Two right answers on later days fix each one.`:n?`${n} saved · the next one comes back ${R.waitWords(c.nextAt-Date.now())}.`:"Questions you miss come back on later days: about 18 hours later, then in 3 days, then a check-up a week after that."; return; }
+  const a=Object.keys(S.miss||{}).length,d=missDue().length; el.textContent=a?`${d} due today · ${a} saved. Get each right 3 times, spaced out.`:"Questions you miss come back the same day, then after 3 and 7 days.";}
 function start(){ if(T&&!T.done){saveRun();clearInterval(T.iv);T=null;} runLive=false; drillRP=null; if(mode!=="mini"&&mode!=="full")TEST=null; syncModes(); renderMissTxt(); renderResume();
   ({drill:startDrill,review:startReview,missed:startMissed,passage:startPassage,timed:startTimed,mini:()=>startTest("mini"),full:()=>startTest("full"),sheet:startSheet,diag:startDiag})[mode](); }
 renderFilters(); renderProgress(); start();
@@ -1291,7 +1313,7 @@ if(params.get("mode")||params.get("section")) setTimeout(()=>{ if(!embedded()) s
 /* First-time tour (shared tour.v2.js). Runs on its own once, for a new student who opened Scrub In without a deep link. */
 if(window.ddTour) ddTour.init({id:"scrubin",button:"#tourSlot",isNew:()=>!S.ans,
   auto:()=>!params.get("mode")&&!params.get("section"),steps:[
-  [".dd-help .dd-tips","<b>More tips</b>: where to start, Skip, Listen, the calculator and your missed questions."],
+  [".dd-help .dd-tips","<b>More tips</b>: where to start, Skip, Listen, the calculator and 🔁 Review my misses."],
   ["#secSeg","Pick a TEAS section to practice, or keep <b>All 4 sections</b> for a mix."],
   ["#rpBox","📅 Your <b>day streak</b>: practice any day to keep it going. Questions you miss come back on later days: when some are due, tap <b>🔁 Review my misses</b> (a few also show up in Quick Drill). Open <b>🎯 Skill bars</b> to see each unit from your last 10 tries."],
   ["#modes","The modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b>. New here? Start with the <b>Diagnostic</b>: it shows which units to review first. <b>Quick Drill</b> explains every question; <b>Timed Set</b>, <b>Mini Practice Test</b> and <b>Full Practice Test</b> use real TEAS timing, with a ♿ 1.5× or 2× time choice for approved accommodations."],

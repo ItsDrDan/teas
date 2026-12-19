@@ -39,4 +39,12 @@ const AREAS = {
 // Short fingerprint of a question's wording (same as qver() in practice.html and index.html), so stats
 // collected before an edit aren't mixed with answers to the new wording.
 function qver(q) { let h = 2166136261 >>> 0; const s = String(q.q) + "|" + (q.o || []).join("|"); for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
-module.exports = { loadBank, saveBank, qver, SECS, AREAS, BANK };
+// The shared replay library (games/brand/replay.v1.js, ddReplay) that both pages load by live URL, for the tests:
+// the local games clone next to this repo when there is one, else the live file (CI). Never edited once live.
+function replaySource() {
+  const local = path.resolve(__dirname, "../../games/brand/replay.v1.js");
+  if (fs.existsSync(local)) return fs.readFileSync(local, "utf8");
+  const url = "https://itsdrdan.github.io/games/brand/replay.v1.js";
+  return require("child_process").execFileSync(process.execPath, ["-e", `fetch(${JSON.stringify(url)}).then(r=>{if(!r.ok)throw new Error(r.status);return r.text();}).then(t=>process.stdout.write(t))`], { encoding: "utf8", maxBuffer: 1 << 22 });
+}
+module.exports = { loadBank, saveBank, qver, replaySource, SECS, AREAS, BANK };

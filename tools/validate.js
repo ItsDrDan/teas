@@ -213,7 +213,7 @@ const index = read("index.html");
   const m2 = sw.match(/const ART\s*=\s*(\[[^\]]*\])/); if (m2) { const art = JSON.parse(m2[1]); for (const f of art) if (!exists(f)) E("sw.js", `precaches ${f}, which does not exist`);
     for (const f of imgRefs) if (!art.includes(f)) E("sw.js", `${f} is used by a question but is not in the offline art list (run node tools/build.js)`); }
   const man = JSON.parse(read("manifest.webmanifest")); for (const i of man.icons || []) if (!exists(i.src)) E("manifest.webmanifest", `icon ${i.src} is missing`); }
-{ const modes = ["drill", "review", "missed", "passage", "timed", "mini", "full", "sheet", "diag"];
+{ const modes = ["drill", "review", "passage", "timed", "mini", "full", "sheet", "diag"];
   for (const f of ["index.html", "practice.html", "data/learn.json"]) { const txt = f === "practice.html" ? loadBank.code(ROOT) : read(f);
     for (const m of txt.matchAll(/practice\.html\?([^"'`\s<]+)/g)) { if (m[1].includes("${")) continue; const sp = new URLSearchParams(m[1].replace(/&amp;/g, "&"));
       if (sp.get("mode") && !modes.includes(sp.get("mode"))) E(f, `link to unknown practice mode "${sp.get("mode")}"`);

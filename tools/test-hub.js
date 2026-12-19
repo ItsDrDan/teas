@@ -77,8 +77,27 @@ console.log("Per-question stats from the Daily 5 and lesson checks");
   ok(ev && ev.item === q.id && ev.ver === qver(q) && ev.pick === (q.a + 1) % 4 && ev.key === q.a && ev.mode === "Daily 5", `Daily 5 stats are wrong: ${JSON.stringify(ev)}`);
   run("logAnswer(__q,true,'Lesson check',__q.a)"); ok(sent.at(-1).mode === "Lesson check" && sent.at(-1).correct === true, "lesson-check stats are wrong");
   const st = JSON.parse(store.get("scrubin_v1")); ok(st.log.length === 2 && st.units[q.sec + ":" + q.unit].r === "01", "the hub didn't record the answer log or recent results");
+  ok(st.miss && st.miss[q.id] && st.miss[q.id].b === 0, "without replay.v1.js, a Daily 5 miss did not go to the old deck (the fallback)");
   ok(run("evid({a:3,c:3,r:'111'})").t === "limited evidence so far", "the hub's evidence label differs from Scrub In's");
   store.delete("scrubin_v1"); ctx.ddTrack = undefined; }
+
+console.log("Review my misses: one list (replay.v1.js); the old deck moves in once");
+{ const { loadBank, replaySource } = require("./lib"); const B = loadBank(ROOT), D = 864e5, H = 36e5;
+  const [q1, q2, q3] = B.Q.filter(x => x.type === "mc").slice(0, 3); ctx.__q = q3;
+  const tz = new Date(NOW).getTimezoneOffset() * 6e4, d0 = Math.floor((NOW - tz) / D);
+  store.set("scrubin_v1", JSON.stringify({ ans: 3, cor: 1, sec: {}, units: {}, miss: { [q1.id]: { b: 0, due: d0 }, [q2.id]: { b: 1, due: d0 + 3 } } }));
+  ok(run("missCount()") === "1 due now · 2 saved →", `fallback count is wrong: ${run("missCount()")}`);
+  vm.runInContext(replaySource(), ctx, { filename: "replay.v1.js" });   // the fallback copy arriving late, as on a slow connection
+  ok(run("!!rp()"), "the hub did not pick up replay.v1.js after it loaded");
+  const M = JSON.parse(store.get("ddReplay.teas")).mist;
+  ok(M[q1.id] && M[q1.id].r === 0 && M[q1.id].due === d0 * D + tz && M[q2.id] && M[q2.id].r === 1 && M[q2.id].due === (d0 + 3) * D + tz, `the hub moved the old deck in wrong: ${JSON.stringify(M)}`);
+  ok(!Object.keys(JSON.parse(store.get("scrubin_v1")).miss).length, "the hub did not empty the old deck");
+  ok(run("missCount()") === "1 due now · 2 saved →", `one count: the card shows ${run("missCount()")}`);
+  run("logAnswer(__q,false,undefined,(__q.a+1)%4)");
+  ok(!JSON.parse(store.get("scrubin_v1")).miss[q3.id] && JSON.parse(store.get("ddReplay.teas")).mist[q3.id], "a Daily 5 miss with replay.v1.js went to the old deck, or not to the one list");
+  ok(run("missCount()") === "1 due now · 3 saved →" && run("itemHTML({k:'review',id:'r1'},{done:{}})").includes("mode=review"), "the hub count or the plan's review link is wrong");
+  const snap = store.get("ddReplay.teas"); run("RPI=null;rp()"); ok(store.get("ddReplay.teas") === snap, "the hub moved the deck in twice");
+  store.delete("scrubin_v1"); store.delete("ddReplay.teas"); run("RPI=null"); }
 
 console.log("Topic search (tools/search-queries.json)");
 { const res = require("./search-check")(run, fs, path, ROOT);

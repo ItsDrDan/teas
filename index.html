@@ -374,7 +374,7 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
     <h4>Practice (Scrub In)</h4>
     <a href="#/daily">Daily 5 <small>about 6 min</small></a>
     <a href="practice.html?mode=drill">Quick Drill <small>untimed</small></a>
-    <a href="practice.html?mode=missed">My missed questions</a>
+    <a href="practice.html?mode=review">🔁 Review my misses</a>
     <a href="practice.html?mode=timed">Timed Set <small>10 questions</small></a>
     <a href="practice.html?mode=mini">Mini Practice Test <small>about 40 min</small></a>
     <a href="practice.html?mode=full">Full Practice Test <small>170 q · 209 min</small></a>
@@ -394,7 +394,7 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
     <p>Game design and content by ItsDrDan. I used AI (Claude by Anthropic) to help write the code and draft questions, the way I hope you'll use it: as a tool, while checking every answer and understanding the science behind it.</p>
     <div class="sitemap noprint">
       <div><b>Learn</b><a href="#/learn">All lessons</a><a href="#/sec/rd">Reading</a><a href="#/sec/ma">Math</a><a href="#/sec/sc">Science</a><a href="#/sec/en">English</a><a href="#/cards">Flashcards</a><a href="#/glossary">Spanish glossary</a></div>
-      <div><b>Practice</b><a href="#/daily">Daily 5</a><a href="practice.html?mode=diag">Diagnostic</a><a href="practice.html?mode=drill">Quick Drill</a><a href="practice.html?mode=missed">Missed questions</a><a href="practice.html?mode=full">Full practice test</a></div>
+      <div><b>Practice</b><a href="#/daily">Daily 5</a><a href="practice.html?mode=diag">Diagnostic</a><a href="practice.html?mode=drill">Quick Drill</a><a href="practice.html?mode=review">Review my misses</a><a href="practice.html?mode=full">Full practice test</a></div>
       <div><b>Plan &amp; track</b><a href="#/plan">Study plan</a><a href="#/report">Progress report</a><a href="#/score">Score estimator</a><a href="#/testday">Test-day checklist</a></div>
       <div><b>Nursing school</b><a href="#/programs">Program requirements</a><a href="https://www.atitesting.com/teas" target="_blank" rel="noopener">ATI TEAS official site ↗</a></div>
     </div>
@@ -569,7 +569,7 @@ function home(){
       <h2 class="big">Pick how you want to practice</h2>
       <div class="tools t3" id="practiceRow">
         <a class="tool" href="${practice({mode:"drill"})}"><span class="tm">Untimed · one at a time</span><b>Quick Drill</b><span>Step-by-step explanations after every question. Choose a section, unit and level.</span><span class="ct">Start a drill →</span></a>
-        <a class="tool" href="${practice({mode:"missed"})}"><span class="tm">Spaced review</span><b>My missed questions</b><span>Misses come back the same day, then after 3 and 7 days until they stick.</span><span class="ct">${missCount(st)}</span></a>
+        <a class="tool" href="${practice({mode:"review"})}"><span class="tm">Spaced review</span><b>🔁 Review my misses</b><span>Misses come back about 18 hours later, then in 3 days, then a check-up a week after that.</span><span class="ct" id="missCt">${missCount(st)}</span></a>
         <a class="tool" href="${practice({mode:"passage"})}"><span class="tm">Reading &amp; Science</span><b>Passages &amp; data sets</b><span>Several questions on one passage, chart or experiment, like the real test.</span><span class="ct">Read a passage →</span></a>
       </div>
       <p class="rphub" id="rpHub" hidden></p>
@@ -641,7 +641,11 @@ function home(){
   </div>`;
   paintArt(app);
 }
-function missCount(st){const m=st.miss||{};const n=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);const a=Object.keys(m).length,d=Object.values(m).filter(x=>x.due<=n).length;return a?`${d} due today · ${a} in deck →`:"Empty so far →";}
+/* 🔁 Review my misses: one list, the shared ddReplay record (the same numbers as the 📅 line under the practice row).
+   The old Scrub In deck (scrubin_v1 .miss) is only counted when replay.v1.js didn't load. */
+function missTotals(st){ const R=rp(); if(R){ const c=R.counts(); return {due:c.due,all:c.due+c.waiting+c.checkups}; }
+  const m=(st||stats()).miss||{}, n=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5); return {due:Object.values(m).filter(x=>x.due<=n).length,all:Object.keys(m).length}; }
+function missCount(st){ const t=missTotals(st); return t.all?`${t.due} due now · ${t.all} saved →`:"Empty so far →"; }
 // Same rule as Scrub In: under 5 answers is "limited evidence"; with more, the label uses the last 12 answers.
 function evid(c){ const r=c.r||"", n=r.length, rc=n?r.split("1").length-1:0;
   if(c.a<5) return {t:"limited evidence so far",lvl:0};
@@ -723,10 +727,22 @@ function pickDaily(pool,day){
 function shuffle(a,rnd=Math.random){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function qver(q){ let h=2166136261>>>0; const s=String(q.q)+"|"+(q.o||[]).join("|"); for(const ch of s){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619)>>>0; } return h.toString(36); }
 /* 📅 day streak + 🔁 misses back on later days: shared games/brand/replay.v1.js, the same record as Scrub In (ddReplay.teas).
-   The Daily 5 and lesson checks count toward the streak and save misses; Scrub In's 🔁 Review my misses brings them back. */
-let RPI=null;
-function rp(){ if(!RPI&&window.ddReplay) RPI=ddReplay.create({id:"teas",onChange:()=>renderHubRP()}); return RPI; }
-function renderHubRP(){ const el=$("#rpHub"); if(!el) return; const R=rp(); el.hidden=!R; if(!R) return;
+   The Daily 5 and lesson checks count toward the streak and save misses; Scrub In's 🔁 Review my misses brings them back.
+   One list (2026-12-18): Scrub In's older missed deck (scrubin_v1 .miss: {id: {b, due: local day number}}) moves in once,
+   keeping each due date and step (b 0 → 0 rights, 1 → 1 right, 2 → the 7-day check-up), then empties. Scrub In does the
+   same on its side, with the unit filled in; a question ddReplay already has keeps its record. */
+let RPI=null; const RP_MAX=2000;   // same as Scrub In: the whole bank fits (the library's default keeps 80)
+function rpMigrate(){
+  const S=LS.get(GKEY,null), old=(S&&S.miss)||{}, ids=Object.keys(old); if(!ids.length) return 0;
+  const K="ddReplay.teas", lim=Object.assign({},ddReplay.DEFAULTS,{mistakesMax:RP_MAX}), now=Date.now(), tz=new Date().getTimezoneOffset()*6e4;
+  let cur=null; try{ cur=JSON.parse(localStorage.getItem(K)||"null"); }catch(e){}
+  const have=(cur&&cur.mist)||{}, gone=(cur&&cur.gone)||{}, add={v:1,mist:{},gone:{},fixed:{},skill:{},recent:{},days:{},resetAt:0};
+  ids.forEach((id,i)=>{ if(have[id]||gone[id]) return; const r=old[id]||{}, b=Math.max(0,Math.min(2,+r.b||0)), d=+r.due;
+    add.mist[id]={k:id,s:"",d:null,slip:"",r:b,c:b>=2?1:0,n:1,at:now+i,due:Number.isFinite(d)?d*864e5+tz:now,t:now+i}; });
+  try{ localStorage.setItem(K,JSON.stringify(ddReplay.merge(cur,add,lim))); }catch(e){ return 0; }   // storage blocked: keep the old deck
+  S.miss={}; LS.set(GKEY,S); return ids.length; }
+function rp(){ if(!RPI&&window.ddReplay){ rpMigrate(); RPI=ddReplay.create({id:"teas",mistakesMax:RP_MAX,onChange:()=>renderHubRP()}); } return RPI; }
+function renderHubRP(){ const ct=$("#missCt"); if(ct) ct.textContent=missCount(); const el=$("#rpHub"); if(!el) return; const R=rp(); el.hidden=!R; if(!R) return;
   const c=R.counts(), wait=c.waiting+c.checkups;
   el.innerHTML=`<span><b>${R.streakText()}</b></span><span>${c.due?`🔁 <b>${c.due} missed question${c.due===1?"":"s"} to review</b>`:wait?`🔁 ${wait} saved mistake${wait===1?"":"s"} · next one back ${R.waitWords(c.nextAt-Date.now())}`:"🔁 Misses come back on later days for another try."}</span>${c.due?`<a href="${practice({mode:"review"})}">Review my misses →</a>`:""}`; }
 addEventListener("ddreplay-ready",()=>renderHubRP());
@@ -737,7 +753,7 @@ function logAnswer(q,ok,how,pick){
   const c=S.sec[q.sec]||(S.sec[q.sec]={a:0,c:0}); c.a++; if(ok)c.c++;
   const k=q.sec+":"+q.unit; const u=S.units[k]||(S.units[k]={a:0,c:0}); u.a++; if(ok)u.c++; u.r=((u.r||"")+(ok?1:0)).slice(-12);
   const L=S.log||(S.log=[]); L.push([q.id,ok?1:0,Number.isInteger(pick)?pick:-1]); if(L.length>300) L.splice(0,L.length-300);
-  if(!ok&&q.id&&q.src!=="gen"){ S.miss=S.miss||{}; if(!S.miss[q.id]) S.miss[q.id]={b:0,due:Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)}; }   // into Scrub In's missed deck, same as a miss there
+  if(!ok&&q.id&&q.src!=="gen"&&!rp()){ S.miss=S.miss||{}; if(!S.miss[q.id]) S.miss[q.id]={b:0,due:Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)}; }   // replay.v1.js didn't load: into the old deck, which moves into 🔁 Review my misses on the next visit that has it
   LS.set(GKEY,S);
   try{ if(window.ddTrack) ddTrack({game:"teas",course:"TEAS",mode:how||"Daily 5",topic:SEC[q.sec].n+": "+SEC[q.sec].u[q.unit-1],correct:!!ok,item:q.id,ver:qver(q),pick:Number.isInteger(pick)?pick:"",key:q.a}); }catch(e){}
 }
@@ -934,7 +950,7 @@ function itemHTML(it,P){
   else if(it.k==="diag"){t=`<b>Take the Diagnostic</b> <span class="mini">· one question per unit, about an hour. Then rebuild this plan so the units you missed come first.</span>`;link=practice({mode:"diag"});}
   else if(it.k==="diagredo"){t=`<b>Diagnostic done</b> <span class="mini">· units where you missed a screening question are marked ★ and come first. Retake it halfway through to see what's changed.</span>`;link=practice({mode:"diag"});}
   else if(it.k==="daily"){t=`<b>Daily 5 on at least 4 days</b> <span class="mini">· keeps old units fresh (about 6 min a day)</span>`;link="#/daily";}
-  else if(it.k==="review"){t=`<b>My missed questions</b> <span class="mini">· do whatever is due (about 20 min a week)</span>`;link=practice({mode:"missed"});}
+  else if(it.k==="review"){t=`<b>🔁 Review my misses</b> <span class="mini">· do whatever is due (about 20 min a week)</span>`;link=practice({mode:"review"});}
   else if(it.k==="timed"){t=`<span class="tag s-${it.sec}">${SEC[it.sec].n}</span> <b>Timed Set</b> <span class="mini">· 10 questions at test pace</span>`;link=practice({section:it.sec,mode:"timed"});}
   else if(it.k==="full"){t=`<b>Full Practice Test</b> <span class="mini">· 170 questions, real timing (about 3½ h). Review every miss.</span>`;link=practice({mode:"full"});}
   else if(it.k==="weak"){t=`<b>Drill your 3 weakest units</b> <span class="mini">· listed under Your progress on the hub</span>`;link="#/";}
@@ -1152,7 +1168,7 @@ function report(){
     <h1 style="font-size:clamp(30px,4vw,44px);margin-bottom:8px">My TEAS progress</h1>
     <p style="color:var(--muted);max-width:800px;margin:6px 0 16px">Print this page or save it as a PDF to bring to a counselor or study group. Everything here comes from this browser only.</p>
     <div class="actions noprint" style="margin:0 0 16px"><button class="btn" onclick="window.print()">Print or save as PDF</button><a class="btn ghost" href="${practice({mode:"full"})}">Take a practice test</a></div>
-    <div class="card"><div class="statrow"><div><b>${fmt(st.ans)}</b><span>questions answered</span></div><div><b>${st.ans?Math.round(st.cor/st.ans*100)+"%":"–"}</b><span>correct overall</span></div><div><b>${n}</b><span>practice tests</span></div><div><b>${last?last.p+"%":"–"}</b><span>latest practice test</span></div><div><b>${d.best||0}</b><span>best Daily 5 streak</span></div><div><b>${Object.keys(st.miss||{}).length}</b><span>in missed deck</span></div></div></div>
+    <div class="card"><div class="statrow"><div><b>${fmt(st.ans)}</b><span>questions answered</span></div><div><b>${st.ans?Math.round(st.cor/st.ans*100)+"%":"–"}</b><span>correct overall</span></div><div><b>${n}</b><span>practice tests</span></div><div><b>${last?last.p+"%":"–"}</b><span>latest practice test</span></div><div><b>${d.best||0}</b><span>best Daily 5 streak</span></div><div><b>${missTotals(st).all}</b><span>misses saved to review</span></div></div></div>
     <div class="card" style="margin-top:16px"><h2 style="font-size:22px;margin-bottom:8px">Practice test scores</h2>${chart}
       ${last?`<div class="tscroll"><table class="data"><tr><th>Latest test (${last.d})</th>${SECS.map(s=>`<th>${s.n}</th>`).join("")}</tr><tr><td>Score</td>${SECS.map(s=>`<td>${last.s[s.id]!=null?last.s[s.id]+"%":"–"}</td>`).join("")}</tr>${last.pc?`<tr><td>Seconds per question</td>${SECS.map(s=>`<td>${last.pc[s.id]!=null?last.pc[s.id]+" s":"–"}</td>`).join("")}</tr><tr><td>TEAS pace</td><td>73 s</td><td>90 s</td><td>72 s</td><td>60 s</td></tr>`:""}</table></div>`:""}</div>
     <div class="card" style="margin-top:16px"><h2 style="font-size:22px;margin-bottom:8px">Units, weakest first</h2>
@@ -1234,7 +1250,7 @@ if(window.ddTour) ddTour.init({id:"teashub",button:"#tourSlot",
   ["#secGrid","The four TEAS sections, in test order. Open one to see its units, lessons and practice buttons."],
   [".hero .dd-tips","<b>More tips</b>: where to start, the Daily 5, search, and how to save your progress."],
   ["#toolsRow","<b>1 Learn</b>. Study tools: 3-minute <b>lessons</b>, <b>flashcards</b>, a printable <b>Must-Know Sheet</b>, a <b>Spanish glossary</b> and a test-day checklist."],
-  ["#practiceRow","<b>2 Practice</b> happens in <b>Scrub In</b>, the practice app: Quick Drill, your missed questions, and passages."],
+  ["#practiceRow","<b>2 Practice</b> happens in <b>Scrub In</b>, the practice app: Quick Drill, 🔁 Review my misses, and passages."],
   ["#rpHub","📅 Your <b>day streak</b>, and how many missed questions are back for review today. Tap <b>Review my misses</b> when some are due."],
   ["#testRow","<b>3 Test yourself</b> under real TEAS timing: a Timed Set, the Mini Practice Test and the Full Practice Test."],
   ["#progCard","<b>Your progress</b>: your scores and weakest units show up here once you answer a few questions. Saved on this device."],

@@ -22,16 +22,22 @@ const store = new Map();
 let NOW = 1.8e12;                        // a controllable clock
 const timers = [];
 class FakeDate extends Date { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } }
-const ctx = {
-  document: { querySelector: get, querySelectorAll: () => [], addEventListener() {}, documentElement: { classList: { contains: () => false }, clientWidth: 1000, scrollWidth: 1000, style: {} }, createElement: el, createComment: el, body: el(), visibilityState: "visible" },
-  localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
-  location: { search: "", protocol: "file:", hash: "" }, navigator: {}, URLSearchParams, console, Math, JSON, Date: FakeDate,
-  setTimeout: () => 0, clearTimeout() {}, setInterval: fn => { timers.push(fn); return timers.length; }, clearInterval: id => { timers[id - 1] = null; },
-  requestAnimationFrame() {}, innerHeight: 800, scrollX: 0, scrollY: 0, addEventListener() {}
-};
-ctx.window = ctx; ctx.globalThis = ctx; ctx.__el = el;
-vm.createContext(ctx);
-vm.runInContext(loadBank.script(ROOT), ctx, { filename: "practice.html<script>" });
+/* one page load: a fresh window over the given storage. pre = scripts that load before the page's own (e.g. replay.v1.js) */
+function makePage(st, search, pre) {
+  const c = {
+    document: { querySelector: get, querySelectorAll: () => [], addEventListener() {}, documentElement: { classList: { contains: () => false }, clientWidth: 1000, scrollWidth: 1000, style: {} }, createElement: el, createComment: el, getElementById: () => null, head: el(), body: el(), visibilityState: "visible" },
+    localStorage: { getItem: k => (st.has(k) ? st.get(k) : null), setItem: (k, v) => st.set(k, String(v)), removeItem: k => st.delete(k) },
+    location: { search: search || "", protocol: "file:", hash: "" }, navigator: {}, URLSearchParams, console, Math, JSON, Date: FakeDate,
+    setTimeout: () => 0, clearTimeout() {}, setInterval: fn => { timers.push(fn); return timers.length; }, clearInterval: id => { timers[id - 1] = null; },
+    requestAnimationFrame() {}, innerHeight: 800, scrollX: 0, scrollY: 0, addEventListener() {}
+  };
+  c.window = c; c.globalThis = c; c.__el = el;
+  vm.createContext(c);
+  for (const [name, src] of pre || []) vm.runInContext(src, c, { filename: name });
+  vm.runInContext(loadBank.script(ROOT), c, { filename: "practice.html<script>" });
+  return c;
+}
+const ctx = makePage(store);   // the main page: replay.v1.js not loaded, so the old missed deck (the fallback) runs
 const run = code => vm.runInContext(code, ctx);
 
 let fails = 0, checks = 0;
@@ -182,26 +188,27 @@ store.set("scrubin_run_v1", JSON.stringify({ v: 1, run: "timed", at: NOW, kind: 
 run("T=null;TEST=null;resumeRun()"); ok(!store.has("scrubin_run_v1") && run("T") === null, "a saved run with a deleted question was not discarded cleanly");
 store.set("scrubin_run_v1", "{not json"); ok(run("loadRun()") === null, "corrupt saved data was not ignored");
 
-/* ---- 6. missed-question review schedule ---- */
-section("Missed-question schedule (1, 3, 7 days)");
-{ const q = ALLQ.find(x => x.type === "mc"); ctx.__q = q; run("S.miss={};mode='drill';");
+/* ---- 6. the old missed deck: only the fallback now, when replay.v1.js doesn't load (section 8 tests the one list) ---- */
+section("Fallback without replay.v1.js: old missed-deck schedule (same day, 3, 7 days)");
+{ const q = ALLQ.find(x => x.type === "mc"); ctx.__q = q; ok(!run("rp()"), "this page load should have no replay.v1.js"); run("S.miss={};mode='drill';drillMissed=null;");
   const day = () => run("dayN()"), miss = () => run("S.miss[__q.id]");
   run("record(__q,false)"); ok(miss() && miss().b === 0 && miss().due === day(), "a miss in a drill is not due the same day");
-  run("mode='missed';record(__q,false)"); ok(miss().due === day() + 1, "a miss during review does not come back the next day");
+  run("drillMissed={};record(__q,false)"); ok(miss().due === day() + 1, "a miss during review does not come back the next day");
   NOW += 864e5; run("record(__q,true)"); ok(miss().b === 1 && miss().due === day() + 3, "first correct review does not schedule 3 days out");
-  run("mode='drill';record(__q,true)"); ok(miss().b === 1, "a correct answer before the due date moved the card forward");
+  run("drillMissed=null;record(__q,true)"); ok(miss().b === 1, "a correct answer before the due date moved the card forward");
   NOW += 3 * 864e5; run("record(__q,true)"); ok(miss().b === 2 && miss().due === day() + 7, "second correct review does not schedule 7 days out");
   NOW += 7 * 864e5; run("record(__q,true)"); ok(!miss(), "third correct review did not retire the card");
-  run("record(__q,false)"); NOW += 864e5; run("mode='missed';record(__q,true)"); NOW += 3 * 864e5; run("record(__q,false)"); ok(miss().b === 0, "missing a card again did not reset it");
-  run("mode='missed';S.miss={};record(__q,false)"); NOW += 864e5; run("record(__q,true)"); run("record(__q,true)"); ok(miss().b === 1, "answering a card twice on its review day moved it forward twice");
+  run("record(__q,false)"); NOW += 864e5; run("drillMissed={};record(__q,true)"); NOW += 3 * 864e5; run("record(__q,false)"); ok(miss().b === 0, "missing a card again did not reset it");
+  run("drillMissed={};S.miss={};record(__q,false)"); NOW += 864e5; run("record(__q,true)"); run("record(__q,true)"); ok(miss().b === 1, "answering a card twice on its review day moved it forward twice");
 }
 
 /* ---- 6b. related questions on reviews 2 and 3; early practice doesn't count ---- */
-section("Missed-question review: related questions and early practice");
+section("Fallback without replay.v1.js: related questions and early practice");
 { const day = () => run("dayN()");
   const q = ALLQ.find(x => x.type === "mc" && !x._p && !x.x && x.sec === "sc"); ctx.__q = q;
-  run("S.miss={};mode='drill';record(__q,false)");                       // missed today, due today
-  run("mode='missed';startMissed()");
+  run("S.miss={};mode='drill';drillMissed=null;record(__q,false)");       // missed today, due today
+  run("mode='review';start()");                                            // 🔁 Review my misses opens the old deck when replay.v1.js is missing
+  ok(run("!!drillMissed"), "without replay.v1.js, Review my misses did not fall back to the old deck");
   ok(run("drillQ.length") === 1 && run("drillQ[0].id") === q.id && !run("drillQ[0]._card"), "review 1 did not repeat the missed question itself");
   run("record(drillQ[0],true)"); ok(run("S.miss[__q.id].b") === 1, "review 1 right did not move the card forward");
   // not due yet: the deck says so, and early practice doesn't move the card
@@ -229,7 +236,7 @@ section("Missed-question review: related questions and early practice");
   for (const x of sample) { ctx.__x = x; const r = run("variantOf(__x,[__x.id])"); ok(r && (r._card === x.id || r.id === x.id) && r.sec === x.sec && r.unit === x.unit, `${x.id}: no usable related question`); }
   ctx.__d = ALLQ.filter(x => x.sec === q.sec && x.unit === q.unit).map(x => x.id);
   ok(run("variantOf(__q,__d)").id === q.id, "with every question in the unit already in the deck, it did not fall back to the original");
-  run("S.miss={};mode='drill'");
+  run("S.miss={};mode='drill';drillMissed=null");
 }
 
 /* ---- 6c. per-question stats, recent-answer log, evidence labels, miss tags ---- */
@@ -309,6 +316,75 @@ for (const [keys, want] of [
   ["3 + + − 1 =", "2"], ["4 × = ", "16"], ["2 + 3 = × 4 =", "20"], ["2 + 3 = 7 + 1 =", "8"], ["− 5 =", "-5"],
   ["1 2 3 4 5 6 7 8 9 0 1 2 3 4", "123456789012"], ["1 ÷ 3 =", "0.333333333333"], ["9 9 9 9 9 9 × 9 9 9 9 9 9 =", "999998000001"]
 ]) ok(calc(keys.trim()) === want, `calculator: ${keys} gave ${calc(keys.trim())}, expected ${want}`);
+
+/* ---- 8. 🔁 Review my misses: one list on replay.v1.js; the old deck moves in once ---- */
+section("Review my misses: one list (replay.v1.js), old deck moved in once");
+{ const { replaySource } = require("./lib"), fs = require("fs");
+  const PRE = [["replay.v1.js", replaySource()], ["data/gen.js", fs.readFileSync(path.join(ROOT, "data/gen.js"), "utf8")]];
+  const st = new Map(), H = 36e5, D = 864e5, T0 = NOW;
+  const tz = new Date(NOW).getTimezoneOffset() * 6e4, d0 = Math.floor((NOW - tz) / D), mid = d => d * D + tz;   // dayN() and local midnight
+  const pickQ = (sc, u) => ALLQ.find(x => x.type === "mc" && !x._p && !x.x && x.sec === sc && x.unit === u);
+  const qa = pickQ("sc", 2), qb = pickQ("sc", 3), qc = pickQ("en", 1), qd = pickQ("rd", 1), qe = pickQ("sc", 4);
+  const gk = "gen:" + vm.runInContext("Object.keys(TEASGEN.T)[0]", makePage(new Map(), "", PRE));
+  // an old deck at every step, plus one question ddReplay already has (from a1f7fc3, when both ran side by side)
+  st.set("scrubin_v1", JSON.stringify({ ans: 9, cor: 4, units: {}, sec: {}, miss: { [qa.id]: { b: 0, due: d0 }, [qb.id]: { b: 1, due: d0 + 3 }, [qc.id]: { b: 2, due: d0 + 7 }, [qd.id]: { b: 0, due: d0 + 1 }, [qe.id]: { b: 2, due: d0 + 7 } } }));
+  const mk = (k, s, r, c, due, t) => ({ k, s, d: null, slip: "", r, c, n: 1, at: t, due, t });
+  st.set("ddReplay.teas", JSON.stringify({ v: 1, mist: { [qe.id]: mk(qe.id, "sc:4", 0, 0, NOW + 18 * H, NOW - 6 * H), [gk]: mk(gk, "ma:7", 0, 0, NOW - H, NOW - 20 * H) }, gone: {}, fixed: {}, skill: {}, recent: {}, days: {}, resetAt: 0 }));
+  // first visit after the update, by an old link (?mode=missed)
+  let pg = makePage(st, "?mode=missed", PRE); const P = c => vm.runInContext(c, pg);
+  ok(P("mode") === "review", `?mode=missed did not open Review my misses (mode ${P("mode")})`);
+  ok(!/data-mode="missed"/.test(loadBank.code(ROOT)) && (loadBank.code(ROOT).match(/data-mode="review"><div class="ic"[^>]*><\/div><b>🔁 Review my misses<\/b>/g) || []).length === 1, "there is still a separate My Missed Questions mode card, or no single Review my misses card");
+  const old = JSON.parse(st.get("scrubin_v1")).miss, rec = () => JSON.parse(st.get("ddReplay.teas")).mist;
+  ok(old && !Object.keys(old).length, "the old deck was not emptied after moving in");
+  let M = rec();
+  ok(Object.keys(M).length === 6, `expected 6 saved misses after moving in, got ${Object.keys(M).length}`);
+  ok(M[qa.id] && M[qa.id].r === 0 && !M[qa.id].c && M[qa.id].due === mid(d0) && M[qa.id].s === "sc:2", `step 0, due today: moved in wrong ${JSON.stringify(M[qa.id])}`);
+  ok(M[qb.id] && M[qb.id].r === 1 && !M[qb.id].c && M[qb.id].due === mid(d0 + 3), `step 1 (3 days): moved in wrong ${JSON.stringify(M[qb.id])}`);
+  ok(M[qc.id] && M[qc.id].r === 2 && M[qc.id].c === 1 && M[qc.id].due === mid(d0 + 7) && M[qc.id].s === "en:1", `step 2 (the 7-day check-up): moved in wrong ${JSON.stringify(M[qc.id])}`);
+  ok(M[qd.id] && M[qd.id].due === mid(d0 + 1), `a miss due tomorrow moved in with the wrong date ${JSON.stringify(M[qd.id])}`);
+  ok(M[qe.id] && M[qe.id].r === 0 && M[qe.id].due === T0 + 18 * H, "a question ddReplay already had lost its ddReplay record");
+  ok(M[gk] && M[gk].s === "ma:7", "the saved 🔁 new-numbers (gen:) miss was lost");
+  // one count everywhere: the mode card and the 📅 box agree
+  const cnt = P("rp().counts()"); ok(cnt.due === 2, `2 misses should be due now (got ${cnt.due})`);
+  ok(/^2 to review now · 6 saved/.test(get("#missTxt").textContent), `the Review my misses card count is wrong: ${get("#missTxt").textContent}`);
+  ok(/🔁 2 missed questions to review/.test(get("#rpBox").innerHTML), "the 📅 box count differs from the card");
+  // the review set (opened by ?mode=missed on load): the step-0 question itself, and the gen: kind with new numbers
+  let L = P("drillQ.map(q=>({id:q.id,rp:q._rp,rel:!!q._rel,src:q.src||''}))");
+  ok(L.length === 2 && L.some(x => x.rp === qa.id && x.id === qa.id && !x.rel) && L.some(x => x.rp === gk && x.src === "gen"), `the review set is wrong: ${JSON.stringify(L)}`);
+  const gq = P("drillQ.find(q=>q._rp&&q._rp.indexOf('gen:')===0)"); ok(gq && gq.id.startsWith("ma-gen.") && P("rpKey(drillQ.find(q=>q.src==='gen'))") === gk, "a gen: review question is not keyed by its template");
+  P("record(drillQ.find(q=>q.src==='gen'),true);record(drillQ.find(q=>q._rp===" + JSON.stringify(qa.id) + "),false)");
+  M = rec(); ok(M[gk].r === 1 && M[gk].due === T0 + 3 * D, "a right gen: review did not move to 3 days");
+  ok(M[qa.id].r === 0 && M[qa.id].due === T0 + 18 * H, "a missed review did not come back in 18 hours");
+  ok(!JSON.parse(st.get("scrubin_v1")).miss[qa.id], "with replay.v1.js loaded, a miss still went into the old deck");
+  // reload: nothing moves in twice
+  const snap = st.get("ddReplay.teas");
+  pg = makePage(st, "", PRE); ok(st.get("ddReplay.teas") === snap && Object.keys(rec()).length === 6, "a reload moved the old deck in a second time");
+  // a stale copy of the old deck (another tab saved it back) does not overwrite the newer records
+  const sv = JSON.parse(st.get("scrubin_v1")); sv.miss = { [qa.id]: { b: 2, due: d0 + 7 } }; st.set("scrubin_v1", JSON.stringify(sv));
+  pg = makePage(st, "", PRE); M = rec(); ok(M[qa.id].r === 0 && M[qa.id].due === T0 + 18 * H && !Object.keys(JSON.parse(st.get("scrubin_v1")).miss).length, "a stale old-deck copy overwrote the newer ddReplay record");
+  // the clock moves on: 3 days later the step-1 question comes back as a related question; the others on their days
+  NOW = T0 + 3 * D + H; pg = makePage(st, "?mode=review", PRE);
+  L = P("drillQ.map(q=>({id:q.id,rp:q._rp,rel:!!q._rel}))");
+  const b = L.find(x => x.rp === qb.id);
+  ok(b && b.rel && b.id !== qb.id, `the step-1 question did not come back as a related question on day 3: ${JSON.stringify(L)}`);
+  ok(L.some(x => x.rp === qa.id) && L.some(x => x.rp === qd.id) && L.some(x => x.rp === gk) && L.some(x => x.rp === qe.id) && !L.some(x => x.rp === qc.id), `the wrong misses came back on day 3: ${JSON.stringify(L.map(x => x.rp))}`);
+  P("record(drillQ.find(q=>q._rp===" + JSON.stringify(qb.id) + "),true)");
+  M = rec(); ok(M[qb.id] && M[qb.id].c === 1 && M[qb.id].due === NOW + 7 * D && !M[L.find(x => x.rp === qb.id).id], "a right related question did not fix the original (check-up in 7 days), or saved the stand-in");
+  // day 7: the moved-in check-up comes back; right once more and it's gone
+  NOW = T0 + 7 * D + H; pg = makePage(st, "?mode=review", PRE);
+  ok(P("drillQ.some(q=>q._rp===" + JSON.stringify(qc.id) + ")"), "the moved-in 7-day check-up did not come back on day 7");
+  P("record(drillQ.find(q=>q._rp===" + JSON.stringify(qc.id) + "),true)"); ok(!rec()[qc.id], "a right check-up did not clear the moved-in question");
+  // Reset clears the one list
+  P("resetArmed=true;$('#resetBtn').onclick()"); ok(!Object.keys(rec()).length && !Object.keys(JSON.parse(st.get("scrubin_v1")).miss).length, "Reset my progress did not clear Review my misses");
+  // the fallback's misses move in on the next visit that has replay.v1.js
+  const fb = new Map(); NOW = T0; let pf = makePage(fb, "?mode=missed", []); ctx.__q = qa;
+  vm.runInContext("__q=" + JSON.stringify(qa) + ";record(__q,false)", pf);
+  ok(vm.runInContext("mode", pf) === "review" && JSON.parse(fb.get("scrubin_v1")).miss[qa.id], "without replay.v1.js a miss did not go to the old deck");
+  ok(/1 due today · 1 saved/.test(get("#missTxt").textContent), `the fallback card count is wrong: ${get("#missTxt").textContent}`);
+  NOW = T0 + H; pf = makePage(fb, "", PRE); const F = JSON.parse(fb.get("ddReplay.teas")).mist;
+  ok(F[qa.id] && F[qa.id].r === 0 && F[qa.id].due === mid(d0) && !Object.keys(JSON.parse(fb.get("scrubin_v1")).miss).length, "a fallback miss did not move in on the next visit with replay.v1.js");
+  NOW = T0;
+}
 
 console.log(`\n${fails ? "✗ " + fails + " of " + checks + " checks failed" : "✓ all " + checks.toLocaleString("en-US") + " engine checks passed"}`);
 process.exit(fails ? 1 : 0);
