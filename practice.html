@@ -633,7 +633,7 @@ function calcOpen(btn){
   c.style.left=Math.max(8,Math.min(W-c.offsetWidth-8,r.right+window.scrollX-c.offsetWidth))+"px";
   c.style.top=(r.bottom+window.scrollY+8)+"px";
 }
-document.addEventListener("click",e=>{const b=e.target.closest(".calcico"); if(b){e.preventDefault();calcOpen(b);}});
+document.addEventListener("click",e=>{const b=e.target.closest(".calcico:not(.sayico)"); if(b){e.preventDefault();calcOpen(b);}});
 $("#calcX").onclick=()=>$("#calc").classList.remove("show");
 (function drag(){ const c=$("#calc"),h=$("#calcHd"); let sx,sy,ox,oy,on=false;
   h.addEventListener("pointerdown",e=>{ if(e.target.closest("button"))return; on=true; sx=e.pageX; sy=e.pageY; ox=c.offsetLeft; oy=c.offsetTop; h.setPointerCapture(e.pointerId); });
