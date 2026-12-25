@@ -373,6 +373,7 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
     <a href="#/cards">Flashcards</a>
     <a href="practice.html?mode=sheet">Must-Know Sheet <small>formulas &amp; rules</small></a>
     <a href="#/glossary">Glosario · Spanish glossary</a>
+    <a href="#/" data-voices>🎙 Read-aloud voices <small>pick or download</small></a>
     <h4>Practice (Scrub In)</h4>
     <a href="#/daily">Daily 5 <small>about 6 min</small></a>
     <a href="practice.html?mode=drill">Quick Drill <small>untimed</small></a>
@@ -404,6 +405,7 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
   </div>
 </footer>
 
+<script src="voices.js"></script>
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
 <script src="https://itsdrdan.github.io/games/brand/replay.v1.js" onerror="var s=document.createElement('script');s.src='../games/brand/replay.v1.js';document.head.appendChild(s)"></script><!-- shared replay: 📅 day streak + misses back on later days, same record as Scrub In (ddReplay.teas) -->
 <script>
@@ -1084,7 +1086,7 @@ async function learn(sid,u){
   const prev=u>1?u-1:null, next=u<s.u.length?u+1:null;
   app.innerHTML=`<div class="shead s-${sid}"><div class="wrap">
     <div class="crumb"><a href="#/">Home</a> › <a href="#/learn">Lessons</a> › <a href="#/sec/${sid}">${s.n}</a> › Unit ${u}</div>
-    <span class="pill">Learn it · about 3 minutes</span><h1>${esc(s.u[u-1])}</h1>${"speechSynthesis" in window?`<button class="chip" id="say" type="button">🔊 Read this lesson aloud</button>`:""} <a class="chip" href="#/glossary">Glosario · Spanish glossary</a></div></div>
+    <span class="pill">Learn it · about 3 minutes</span><h1>${esc(s.u[u-1])}</h1>${window.teasVoice?`<button class="chip" id="say" type="button">🔊 Read this lesson aloud</button> ${teasVoice.chip("chip")}`:""} <a class="chip" href="#/glossary">Glosario · Spanish glossary</a></div></div>
   <div class="wrap quiz s-${sid}" style="margin-top:20px">
     ${c?`<div class="card"><div class="kicker">What you need to know</div><ul class="learnlist">${c.big.map(x=>`<li>${x}</li>`).join("")}</ul>
       ${c.memory?`<div class="tip"><b>Memory trick:</b> ${c.memory}</div>`:""}</div>
@@ -1097,7 +1099,10 @@ async function learn(sid,u){
     <div class="actions" style="justify-content:space-between">${prev?`<a class="chip" href="#/learn/${sid}/${prev}">← ${esc(s.u[prev-1])}</a>`:"<span></span>"}${next?`<a class="chip" href="#/learn/${sid}/${next}">${esc(s.u[next-1])} →</a>`:""}</div>
   </div>`;
   const cg=$("#cygo"); if(cg) cg.onclick=()=>checkYourself(sid,u);
-  const sb=$("#say"); if(sb&&c) sb.onclick=()=>{try{const ss=speechSynthesis;if(ss.speaking){ss.cancel();return;}const txt=[s.u[u-1]+".",...c.big,c.memory?"Memory trick: "+c.memory:"","Worked example: "+c.example.q,...c.example.steps,"Common trap: "+c.trap].join(" ").replace(/<[^>]+>/g," ").replace(/\s+/g," ");const ut=new SpeechSynthesisUtterance(txt);ut.lang="en-US";ut.rate=0.95;ss.speak(ut);}catch(e){}};
+  const sb=$("#say"); if(sb&&c) sb.onclick=()=>{
+    const box=app.querySelector(".quiz"), li=box.querySelectorAll(".learnlist li"), st=box.querySelectorAll(".steps li");   // same order as the recordings
+    const L=[...c.big.map((x,k)=>[x,li[k]]),...(c.memory?[["Memory trick: "+c.memory,box.querySelector(".tip")]]:[]),["Worked example: "+c.example.q,box.querySelector(".stem")],...c.example.steps.map((x,k)=>[x,st[k]]),["Common trap: "+c.trap,box.querySelector(".note")]];
+    teasVoice.play({sec:sid,btn:sb,lines:L.map(([raw,el],k)=>({id:`L-${sid}${u}/${k}`,raw,el}))}); };
 }
 async function checkYourself(sid,u){
   const box=$("#cy"); if(!box) return; const head=`<div class="kicker">Check yourself</div>`;
@@ -1223,7 +1228,7 @@ function testday(){
 /* ---------------- Router ---------------- */
 function route(){
   const h=location.hash||"#/";
-  try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+  if(window.teasVoice) teasVoice.stop();
   window.scrollTo(0,0);
   if(h.startsWith("#/sec/")) return section(h.slice(6));
   if(h.startsWith("#/daily")) return daily();

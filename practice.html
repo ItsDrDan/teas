@@ -337,7 +337,7 @@ footer{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
     <a class="hublink" href="./">← TEAS Study Hub</a>
   </header>
   <ol class="dd-steps" aria-label="How to practice"><li><i>1</i><span>Pick a <b>section</b></span></li><li><i>2</i><span>Pick a <b>mode</b></span></li><li><i>3</i><span>Answer, then read the steps</span></li></ol>
-  <div class="dd-help"><div id="tourSlot"></div><details class="dd-tips"><summary>More tips</summary><ul><li>New here? Start with the <b>Diagnostic</b>: it shows which units to review first and builds your study plan.</li><li>Modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b> under real TEAS timing.</li><li>Want one topic? Open <b>Choose unit and level</b> under the modes.</li><li><b>Skip ↻</b> gives you a different question. After you check, <b>Next question →</b> is right under the explanation.</li><li>🔊 <b>Listen</b> reads a question aloud, and the 🧮 <b>Calculator</b> works like the one on test day.</li><li>Every question you miss comes back on later days in <b>🔁 Review my misses</b> (about 18 hours later, then in 3 days, then one check-up a week after that), next to your 📅 day streak.</li></ul></details></div>
+  <div class="dd-help"><div id="tourSlot"></div><details class="dd-tips"><summary>More tips</summary><ul><li>New here? Start with the <b>Diagnostic</b>: it shows which units to review first and builds your study plan.</li><li>Modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b> under real TEAS timing.</li><li>Want one topic? Open <b>Choose unit and level</b> under the modes.</li><li><b>Skip ↻</b> gives you a different question. After you check, <b>Next question →</b> is right under the explanation.</li><li>🔊 <b>Listen</b> reads a question aloud, and its passage first if it has one. Tap 🎙 to change the voice or speed, or to save a voice on your phone.</li><li>The 🧮 <b>Calculator</b> works like the one on test day.</li><li>Every question you miss comes back on later days in <b>🔁 Review my misses</b> (about 18 hours later, then in 3 days, then one check-up a week after that), next to your 📅 day streak.</li></ul></details></div>
 </div>
 
 <div class="card hidden" id="resume" role="status"></div>
@@ -410,6 +410,7 @@ footer{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 <script src="data/gen.js?v=2"></script>
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
 <script src="https://itsdrdan.github.io/games/brand/replay.v1.js" onerror="var s=document.createElement('script');s.src='../games/brand/replay.v1.js';document.head.appendChild(s)"></script><!-- shared replay: 📅 day streak, missed questions back on later days, skill bars (never edited; a change is a new version) -->
+<script src="voices.js"></script>
 <script src="data/bank.js?v=e23cf6e216"></script>
 <script>
 "use strict";
@@ -643,10 +644,21 @@ $("#calcX").onclick=()=>$("#calc").classList.remove("show");
    button or link outside the calculator (so Enter still presses Check answer or picks a choice). */
 document.addEventListener("keydown",e=>{ const t=e.target, tag=(t&&t.tagName)||""; if(!$("#calc").classList.contains("show")||tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(t&&t.isContentEditable)||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==="Enter"&&t&&t!==document.body&&!t.closest("#calc,.calcico,.calcbtn"))return; const m={"*":"×","x":"×","/":"÷","-":"−","+":"+","Enter":"=","=":"=","Backspace":"⌫","Escape":"C",".":".","%":"%"}; const k=/^[0-9]$/.test(e.key)?e.key:m[e.key]; if(k){e.preventDefault();calcPress(k);} });
-function calcFor(q){ if(!q) calcShow(false); try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){} }
-const SAYBTN=("speechSynthesis" in window)?`<button type="button" class="calcico sayico" title="Read aloud" aria-label="Read this question aloud">🔊 Listen</button>`:"";
-function sayText(t){try{const ss=window.speechSynthesis;if(ss.speaking){ss.cancel();return;}const u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g," ").replace(/\s+/g," ").replace(/_{2,}/g,"blank"));u.lang="en-US";u.rate=0.95;ss.speak(u);}catch(e){}}
-function wireSay(root,v){const b=root.querySelector(".sayico");if(!b)return;b.onclick=()=>{const q=v.q;let t=(q._p?"":"")+q.q;if(q.o&&q.o.length&&q.type!=="hs"&&q.type!=="fib")t+=". "+v.order.map((oi,pos)=>(q.type==="ord"?"":LET[pos]+". ")+q.o[oi]).join(". ");sayText(t);};}
+function calcFor(q){ if(!q) calcShow(false); if(window.teasVoice) teasVoice.stop(); }
+/* 🔊 Read aloud (voices.js): Heart or Michael (recorded), or the device's own voice.
+   A passage is read once, before its first question; after that Listen reads only the question, and 🔊 Listen to the passage replays it. */
+const VO=window.teasVoice, saybtn=()=>VO?`<button type="button" class="calcico sayico" aria-label="Read this question aloud">🔊 Listen</button>${VO.chip("calcico sayico")}`:"";
+const saypBtn=()=>VO?'<button type="button" class="linkbtn sayp">🔊 Listen to the passage</button>':"";
+const heardP=new Set();
+function wireSay(root,v,p){
+  const q=v.q, b=root.querySelector(".sayico:not(.voicepick)"), pb=root.querySelector(".sayp"); if(!VO||!b) return;
+  const pl=()=>p?[{id:p.id+"/p",raw:p.text,el:root.querySelector(".passage"),pass:true}]:[], done=()=>{ if(p) heardP.add(p.id); };
+  const ql=()=>{ const L=[{id:q.id+"/q",raw:q.q,el:root.querySelector(".stem")}];
+    if(q.o&&q.o.length&&q.type!=="hs"&&q.type!=="fib") (q.type==="ord"?v.resp:v.order).forEach((oi,pos)=>L.push({id:q.id+"/"+oi,raw:q.o[oi],let:q.type==="ord"?"":LET[pos],el:q.type==="ord"?root.querySelector(`.ordl li[data-oi="${oi}"]`):root.querySelector(`.opt[data-pos="${pos}"]`)}));
+    return L; };
+  b.onclick=()=>VO.play({sec:p?p.sec:q.sec,btn:b,onPassage:done,lines:(p&&!heardP.has(p.id)?pl():[]).concat(ql())});
+  if(pb) pb.onclick=()=>VO.play({sec:p.sec,btn:pb,onPassage:done,lines:pl()});
+}
 const CALCBTN=`<button type="button" class="calcico" title="Calculator" aria-label="Open the calculator">🧮 Calculator</button>`;
 
 /* ---------- Item rendering & grading (mc, ms, fib, ord) ---------- */
@@ -954,13 +966,13 @@ function showDrill(){
   if(drillI>=drillQ.length){ if(drillMissed){renderMissTxt();stage.innerHTML=`<h2 style="font-size:22px">Missed deck done for now ✔</h2><p>${Object.keys(S.miss).length?`${missDue().length} still due today, ${Object.keys(S.miss).length} in the deck. Each one comes back on its next review day.`:"Your missed deck is empty. Nice work!"}</p><div class="actions"><button class="btn main" onclick="start()">Go again</button></div>`;return;} if(drillGen){drillQ=drillQ.concat(genBatch());} else {drillQ=shuffle(pool());drillI=0;toast("You've seen every question here. Reshuffled!");}}
   if(!drillMissed&&drillNew&&drillI===drillNew&&drillI<drillQ.length){ toast("That's every new question here. Now reviewing ones you've done."); drillNew=0; }
   const q=drillQ[drillI], v=newView(q); calcFor(q);
-  const pas=q._p?`<details style="margin-bottom:10px" open><summary style="cursor:pointer;font-weight:800;color:var(--teal-d)">Passage: ${q._p.title}</summary><div class="passage ${passFull?"full":""}" tabindex="0">${q._p.text}</div>${pfullBtn()}</details>`:"";
+  const pas=q._p?`<details style="margin-bottom:10px" open><summary style="cursor:pointer;font-weight:800;color:var(--teal-d)">Passage: ${q._p.title}</summary><div class="passage ${passFull?"full":""}" tabindex="0">${q._p.text}</div>${pfullBtn()} ${saypBtn()}</details>`:"";
   const cid=q._card||q.id, card=drillMissed&&S.miss[cid];
   const mb=card?` <span class="tag" style="background:#fff4cc;color:#7a5a00">${drillMissed.early?"Early practice":`Review ${card.b+1} of 3${q._card?" · a related question":""}`}</span>`:q._rp?` <span class="tag" style="background:#fff4cc;color:#7a5a00">🔁 ${q._rpi&&q._rpi.checkup?"Check-up":"Review"}${q._rel?" · a related question":q.src==="gen"?" · new numbers":" · you missed this one"}</span>`:"";
-  stage.innerHTML=`<div class="qhead"><span>${tagFor(q)}${mb}</span><span class="qmeta">${drillMissed?"Missed deck · ":""}${drillGen&&!drillRP?`Question ${drillI+1}`:`Question ${drillI+1} of ${drillQ.length}`} ${SAYBTN} ${CALCBTN}</span></div>
+  stage.innerHTML=`<div class="qhead"><span>${tagFor(q)}${mb}</span><span class="qmeta">${drillMissed?"Missed deck · ":""}${drillGen&&!drillRP?`Question ${drillI+1}`:`Question ${drillI+1} of ${drillQ.length}`} ${saybtn()} ${CALCBTN}</span></div>
   ${pas}${itemHTML(v)}<div class="actions"><button class="dd-btn" id="chk" disabled>Check answer</button><button class="dd-btn-quiet" id="skip">Skip ↻</button></div><div id="fb" aria-live="polite"></div>`;
   let done=false;
-  wireSay(stage,v); wireItem(stage,v,()=>{if(!done)$("#chk").disabled=!answered(v);});
+  wireSay(stage,v,q._p); wireItem(stage,v,()=>{if(!done)$("#chk").disabled=!answered(v);});
   $("#skip").onclick=()=>{drillI++;showDrill();showTop();};
   $("#chk").onclick=()=>{
     if(done){drillI++;showDrill();showTop();return;}
@@ -1003,10 +1015,10 @@ function showPQ(){
   }
   const q=p.qs[pI], v=newView(q); calcFor(q);
   const old=stage.querySelector(".pgrid .passage"), keepTop=old&&old.dataset.p===p.id?old.scrollTop:0;
-  stage.innerHTML=`<div class="pgrid"><div><div class="passage ${passFull?"full":""}" data-p="${p.id}" tabindex="0" aria-label="Passage: ${esc(p.title)}"><h3>${p.title}</h3>${p.text}</div>${pfullBtn()}</div><div>
-  <div class="qhead"><span><span class="tag ${q.sec}">Question ${pI+1} of ${p.qs.length}</span> <span class="tag">${SEC[q.sec].u[q.unit-1]}</span></span><span>${SAYBTN} ${CALCBTN} <button class="linkbtn" id="backP">← Sets</button></span></div>
+  stage.innerHTML=`<div class="pgrid"><div><div class="passage ${passFull?"full":""}" data-p="${p.id}" tabindex="0" aria-label="Passage: ${esc(p.title)}"><h3>${p.title}</h3>${p.text}</div>${pfullBtn()} ${saypBtn()}</div><div>
+  <div class="qhead"><span><span class="tag ${q.sec}">Question ${pI+1} of ${p.qs.length}</span> <span class="tag">${SEC[q.sec].u[q.unit-1]}</span></span><span>${saybtn()} ${CALCBTN} <button class="linkbtn" id="backP">← Sets</button></span></div>
   ${itemHTML(v)}<div class="actions"><button class="dd-btn" id="chk" disabled>Check answer</button></div><div id="fb" aria-live="polite"></div></div></div>`;
-  $("#backP").onclick=startPassage; wireSay(stage,v); { const box=stage.querySelector(".pgrid .passage"); if(box&&keepTop) box.scrollTop=keepTop; }
+  $("#backP").onclick=startPassage; wireSay(stage,v,p); { const box=stage.querySelector(".pgrid .passage"); if(box&&keepTop) box.scrollTop=keepTop; }
   let done=false; wireItem(stage,v,()=>{if(!done)$("#chk").disabled=!answered(v);});
   $("#chk").onclick=()=>{
     if(done){pI++;showPQ();showTop();return;}
@@ -1318,7 +1330,7 @@ if(window.ddTour) ddTour.init({id:"scrubin",button:"#tourSlot",isNew:()=>!S.ans,
   ["#rpBox","📅 Your <b>day streak</b>: practice any day to keep it going. Questions you miss come back on later days: when some are due, tap <b>🔁 Review my misses</b> (a few also show up in Quick Drill). Open <b>🎯 Skill bars</b> to see each unit from your last 10 tries."],
   ["#modes","The modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b>. New here? Start with the <b>Diagnostic</b>: it shows which units to review first. <b>Quick Drill</b> explains every question; <b>Timed Set</b>, <b>Mini Practice Test</b> and <b>Full Practice Test</b> use real TEAS timing, with a ♿ 1.5× or 2× time choice for approved accommodations."],
   ["#topicBox","Want one topic? Open this to pick a unit and level."],
-  ["#stage","Your question. Answer it, tap <b>Check answer</b>, then read the steps. <b>Next question →</b> is right under the explanation, and <b>Skip ↻</b> gives you a different question. 🔈 <b>Listen</b> reads it aloud, and the <b>Calculator</b> works like the one on test day."],
+  ["#stage","Your question. Answer it, tap <b>Check answer</b>, then read the steps. <b>Next question →</b> is right under the explanation, and <b>Skip ↻</b> gives you a different question. 🔊 <b>Listen</b> reads it aloud (🎙 changes the voice), and the <b>Calculator</b> works like the one on test day."],
   ["#progCard","<b>Your progress</b>: XP, streaks, accuracy by unit, why you miss questions, and achievements. Saved on this device."]]});
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 

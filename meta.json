@@ -8,6 +8,11 @@
   "kind": "not a study game: keep off the Study Hub and the FCC-Chem/tools catalog",
   "provides": [
     {
+      "what": "Read-aloud player with recorded voices: voice picker, speed, per-section downloads (IndexedDB), line highlighting, device-voice backup",
+      "where": "voices.js",
+      "use": "teasVoice.play({sec, lines:[{id, raw, el, let, pass}], btn}); recordings in the teas-voices repo"
+    },
+    {
       "what": "TEAS question bank with item stats",
       "where": "data/bank.js",
       "use": "tools/item-analysis.js"
